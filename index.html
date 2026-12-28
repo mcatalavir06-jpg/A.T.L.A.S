@@ -972,6 +972,7 @@ body[data-view="A"] header #open,body:not([data-view]) header #open{display:none
 #medals_#medals_ .medal-x{width:36px;min-width:36px;height:36px;min-height:36px;padding:0;border:0;border-radius:50%;background:#1c1c1e;color:#fff;font-size:1rem;box-shadow:none}
 .medals-body{max-width:520px;margin:0 auto}
 /*fin hitos-css*/
+#hitosMore#hitosMore{width:auto!important;min-width:0!important;min-height:30px!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--muted)!important;opacity:.75;font-size:.72rem;font-weight:500;text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -1045,7 +1046,7 @@ body[data-view="A"] header #open,body:not([data-view]) header #open{display:none
   <section id="pGoal"><div id="goal"></div><div id="gmonth"></div></section>
   <section id="pSim"><h2>Simulador</h2><div id="gsim"></div></section>
   <section id="pPath"><h2>Tu camino</h2><p class="plan-sub">Plazos según lo que marques en el simulador, al 4 % al año.</p><div id="gpath"></div></section>
-  <section id="pHitos"><div class="phead"><h2>Hitos</h2><button type="button" class="ghost" id="hitosMore">Ver más</button></div><p class="plan-sub" id="hitosSub"></p><div id="hitos"></div></section>
+  <section id="pHitos"><div class="phead"><h2>Hitos</h2><button type="button" id="hitosMore">Ver más</button></div><p class="plan-sub" id="hitosSub"></p><div id="hitos"></div></section>
 </div>
 <div class="view" id="viewD" hidden><section><div id="settings"></div></section></div>
 </main>
@@ -2237,9 +2238,12 @@ function buildCoin(T,o){
     h.fillStyle='#000';h.fillRect(0,0,N,N);
     disc(512,200,base,mm(.34,1));disc(476,70,base,mm(.45,1));disc(462,240,base,mm(.3,1));disc(436,80,base,mm(.45,1));disc(424,150,off?'#41444b':o.accent,mm(.32,.55));disc(402,230,base,mm(.3,1));disc(382,75,base,mm(.45,1));disc(370,125,base,mm(.4,1));
     const L=mk(),l=L.getContext('2d');l.translate(R,R);l.fillStyle=l.strokeStyle='#fff';l.lineCap=l.lineJoin='round';
-    if(sym){l.scale(.9,.9);SYM[sym](l)}else{l.textAlign='center';l.textBaseline='middle';l.font='800 96px Inter,-apple-system,Helvetica,Arial,sans-serif';l.fillText('A.T.L.A.S.',0,-42);l.font='600 58px Inter,-apple-system,Helvetica,Arial,sans-serif';l.fillText(engraving,0,66)}
+    if(sym){l.scale(.9,.9);SYM[sym](l)}else{l.textAlign='center';l.textBaseline='middle';l.font='800 112px Inter,-apple-system,Helvetica,Arial,sans-serif';l.fillText('A.T.L.A.S.',0,-58);l.font='700 92px Inter,-apple-system,Helvetica,Arial,sans-serif';l.fillText(engraving,0,72)}
     const tint=(col,dot)=>{const x=mk(),g=x.getContext('2d');g.fillStyle=col;g.fillRect(0,0,N,N);g.fillStyle=dot;for(let y=0;y<N;y+=11)for(let px=(y/11%2)*5.5;px<N;px+=11){g.beginPath();g.arc(px,y,2.6,0,7);g.fill()}g.globalCompositeOperation='destination-in';g.drawImage(L,0,0);return x};
-    h.drawImage(tint(gray(200),gray(200)),0,0);c.drawImage(tint(ink,off?'#848995':'#b5b2ae'),0,0);m.drawImage(tint(mm(.42,1),mm(.2,1)),0,0);
+    if(sym){h.drawImage(tint(gray(200),gray(200)),0,0);c.drawImage(tint(ink,off?'#848995':'#b5b2ae'),0,0);m.drawImage(tint(mm(.42,1),mm(.2,1)),0,0)}
+    else{// el grabado va liso, sin relieve ni trama, para que se lea
+      const solid=col=>{const x=mk(),g=x.getContext('2d');g.drawImage(L,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,N,N);return x};
+      c.drawImage(solid(off?'#1d1f24':'#ffffff'),0,3);c.drawImage(solid(off?'#d5d8df':'#3f3c38'),0,0);m.drawImage(solid(mm(.55,.6)),0,0)}
     const raw=h.getImageData(0,0,N,N).data,a=new Float32Array(N*N);for(let i=0;i<N*N;i++)a[i]=raw[i*4]/255;const height=soften(a,N,2);
     const pos=[],uv=[],idx=[];
     for(let i=0;i<=rings;i++)for(let j=0;j<=segs;j++){const ang=j/segs*2*Math.PI,k=i/rings,sm=Math.min(1,Math.max(0,(k-.95)/.012)),notch=((mirrored?(segs*1.5-j)%segs:j)%per<per/2?0:1)*sm,rr=k*(1-.022*notch),x=rr*Math.cos(ang),y=rr*Math.sin(ang),edge=Math.max(0,(k-.985)/.015);
