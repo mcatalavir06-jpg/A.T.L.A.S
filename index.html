@@ -2268,7 +2268,7 @@ function soften(a,N,r){const b=new Float32Array(N*N),c=new Float32Array(N*N),pas
 function buildCoin(T,o){
   const N=1024,R=512,mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},gray=v=>'rgb('+v+','+v+','+v+')',mm=(r,m)=>'rgb(0,'+(r*255|0)+','+(m*255|0)+')';
   const off=o.locked,base=off?'#73767f':'#ece8e1',ink=off?'#a2a6b0':'#807d79';
-  const group=new T.Group(),rings=o.rings,segs=1536>>(o.light?1:0),per=segs/128;
+  const group=new T.Group(),rings=o.rings,segs=o.light?512:1536,per=segs/128;
   const tex=(cv,srgb)=>{const t=new T.CanvasTexture(cv);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
   function face(sym,engraving,mirrored){
     const H=mk(),C=mk(),M=mk(),h=H.getContext('2d'),c=C.getContext('2d'),m=M.getContext('2d');
@@ -2390,12 +2390,26 @@ function medalBack(s){
 }
 document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tabD'))queueMicrotask(renderHitos)});
 const EASE_OUT='cubic-bezier(.16,1,.3,1)';
+// un solo lienzo 3D y las últimas monedas ya fabricadas: crear esto es lo que daba tirones
+let gl=null;const coins=new Map();
+function medalGL(T,size){
+  if(!gl){const cv=el('canvas');gl={...coinStage(T,cv,size,false),cv,size};gl.light=gl.scene.children.find(o=>o.isDirectionalLight)}
+  if(gl.size!==size){gl.ren.setSize(size,size,false);gl.size=size}
+  return gl;
+}
+function medalCoin(T,x,s){
+  const engraving=medalBack(s),id=[x.id,!s.date,...engraving].join('|');
+  let c=coins.get(id);if(c){coins.delete(id);coins.set(id,c);return c}
+  c=buildCoin(T,{id:x.id,accent:x.accent,locked:!s.date,light:true,rings:100,engraving});coins.set(id,c);
+  if(coins.size>4){const [old,o]=coins.entries().next().value;coins.delete(old);o.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();for(const k of ['map','normalMap','roughnessMap'])m.material[k]?.dispose();m.material.dispose()})}
+  return c;
+}
 function openMedal(x,s,from){
   const seen=seenMedals(),first=!!s.date&&!seen.includes(x.id)&&!still;
   if(s.date&&!seen.includes(x.id))try{localStorage.setItem('atlas:hitos-vistos',JSON.stringify([...seen,x.id]))}catch(e){}
-  const d=el('dialog',''),close=el('button','medal-x','‹'),stage=el('div','medal-stage'),glow=el('i','medal-glow'),wave=el('i','medal-wave'),img=el('img'),cv=el('canvas'),info=el('div','medal-info'),fx=el('canvas','medal-fx');
+  const d=el('dialog',''),close=el('button','medal-x','‹'),stage=el('div','medal-stage'),glow=el('i','medal-glow'),wave=el('i','medal-wave'),img=el('img'),info=el('div','medal-info'),fx=el('canvas','medal-fx');
   d.id='medal_';close.type='button';close.setAttribute('aria-label',tr(['Volver','Back']));d.style.setProperty('--accent',s.date?x.accent:'#8a8f98');
-  img.src=medalImg(x.id,!s.date);img.alt='';stage.append(glow,wave,img,cv);
+  img.src=medalImg(x.id,!s.date);img.alt='';stage.append(glow,wave,img);
   const foot=el('p','medal-d',s.date?day(s.date):s.progress);if(s.date)foot.style.color=x.accent;
   // pendiente: barra de progreso, como en Actividad
   const bar=s.date?null:el('div','medal-bar');if(bar){const f=el('i');f.style.width=Math.max(3,Math.min(100,100*(s.frac||0)))+'%';f.style.background=x.accent;bar.append(f)}
@@ -2403,11 +2417,11 @@ function openMedal(x,s,from){
   if(bar)info.append(bar);
   d.className=(first?'first':'')+(s.date?' won':'');
   d.append(close,stage,info,fx);
-  let raf=0,alive=true,stageGL=null,timers=[];
+  let raf=0,alive=true,coin=null,timers=[];
   const later=(f,ms)=>timers.push(setTimeout(()=>alive&&f(),ms));
   const leave=()=>{if(!alive)return;alive=false;if(still)return d.close();d.animate([{opacity:1},{opacity:0}],{duration:200,easing:'ease-out',fill:'forwards'}).onfinish=()=>d.close()};
   close.onclick=leave;d.addEventListener('cancel',e=>{e.preventDefault();leave()});
-  d.onclose=()=>{alive=false;cancelAnimationFrame(raf);timers.forEach(clearTimeout);if(stageGL){stageGL.ren.dispose();stageGL.ren.forceContextLoss()}d.remove();const h=$('hitos');if(h){h.dataset.sig='';renderHitos()}};
+  d.onclose=()=>{alive=false;cancelAnimationFrame(raf);timers.forEach(clearTimeout);if(coin)gl.scene.remove(coin);d.remove();const h=$('hitos');if(h){h.dataset.sig='';renderHitos()}};
   document.body.append(d);d.showModal();close.blur();
   // los textos entran uno detrás de otro
   const reveal=()=>{let i=0;for(const n of info.children){if(!first&&n.className==='medal-new')continue;if(!still)n.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:620,delay:i++*90,easing:EASE_OUT,fill:'backwards'})}info.classList.add('in')};
@@ -2417,47 +2431,54 @@ function openMedal(x,s,from){
     if(from&&!still){const a=from.getBoundingClientRect(),b=stage.getBoundingClientRect();if(a.width&&b.width)stage.animate([{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width})`},{transform:'none'}],{duration:560,easing:EASE_OUT,composite:'add'})}
     later(reveal,still?0:140);
   }
+  if(first){const k=Math.min(1.5,devicePixelRatio||1);fx.width=innerWidth*k;fx.height=innerHeight*k;fx.getContext('2d').scale(k,k)}
   // destello, onda y una lluvia de puntos del color del logro
   const celebrate=()=>{
     d.classList.add('hit');reveal();
-    const dpr=Math.min(2,devicePixelRatio||1),W=innerWidth,H=innerHeight,c=fx.getContext('2d'),r=stage.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width*.36;
-    fx.width=W*dpr;fx.height=H*dpr;c.scale(dpr,dpr);
-    const bits=Array.from({length:150},(_,i)=>{const a=Math.random()*Math.PI*2,v=2+Math.random()*7.5;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.2,s:.9+Math.random()*2.1,life:.7+Math.random()*1.1,c:i%3?x.accent:'#fff7e8'}});
+    const W=innerWidth,H=innerHeight,c=fx.getContext('2d'),r=stage.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,R=r.width*.36;
+    const bits=Array.from({length:80},(_,i)=>{const a=Math.random()*Math.PI*2,v=2+Math.random()*7.5;return{x:cx+Math.cos(a)*R,y:cy+Math.sin(a)*R,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.2,s:.9+Math.random()*2.1,life:.7+Math.random()*1.1,c:i%3?x.accent:'#fff7e8'}});
     let t0=null,prev=null;const step=now=>{if(!alive)return;t0??=now;const t=(now-t0)/1000,k=Math.min(3,(now-(prev??now-16))/16.7);prev=now;c.clearRect(0,0,W,H);let left=false;
       for(const p of bits){const o=1-t/p.life;if(o<=0)continue;left=true;p.x+=p.vx*k;p.y+=p.vy*k;p.vx*=Math.pow(.955,k);p.vy=p.vy*Math.pow(.955,k)+.09*k;c.globalAlpha=Math.min(1,o*1.6);c.fillStyle=p.c;c.beginPath();c.arc(p.x,p.y,p.s*(.45+.55*o),0,7);c.fill()}
       if(left)requestAnimationFrame(step);else fx.remove()};
     requestAnimationFrame(step);
   };
-  loadThree().then(T=>coinFont().then(()=>new Promise(r=>setTimeout(()=>r(T),first?120:420)))).then(T=>{
+  // se fabrica cuando no hay nada moviéndose en pantalla
+  loadThree().then(T=>coinFont().then(()=>new Promise(r=>setTimeout(()=>r(T),first?300:still?60:640)))).then(T=>{
     if(!alive)return;const size=Math.round(stage.offsetWidth*Math.min(2,devicePixelRatio||1));
-    stageGL=coinStage(T,cv,size,!s.date);const {ren,scene,cam}=stageGL,light=scene.children.find(o=>o.isDirectionalLight),base=ren.toneMappingExposure;
-    const coin=buildCoin(T,{id:x.id,accent:x.accent,locked:!s.date,light:true,rings:170,engraving:medalBack(s)});scene.add(coin);
+    const {ren,scene,cam,cv,light}=medalGL(T,size),base=s.date?1.35:1;
+    coin=medalCoin(T,x,s);scene.add(coin);cv.className='';stage.append(cv);
     const rest={x:-.06,y:.1},DUR=2100;
-    let rx=rest.x,ry=rest.y,vy=0,grab=null,entry=first,t0=null,hit=false,idleAt=null;
+    let rx=rest.x,ry=rest.y,vy=0,grab=null,entry=first,t=0,prev=null,hit=false,idle=0;
     const clamp=v=>Math.max(0,Math.min(1,v));
-    const loop=now=>{raf=0;if(!alive)return;t0??=now;
+    const settle=()=>{entry=false;coin.scale.setScalar(1);coin.position.y=0;ren.toneMappingExposure=base};
+    settle();entry=first;light.position.set(-3,3.2,2);coin.rotation.set(rest.x,rest.y,0);
+    const loop=now=>{raf=0;if(!alive)return;
+      // el tiempo avanza como mucho dos fotogramas: si el móvil se atasca, la moneda no salta
+      const dt=prev==null?16.7:Math.min(34,Math.max(0,now-prev)),f=dt/16.7;prev=now;t+=dt;
       if(entry){
         // llega desde lejos girando, frena, se pasa un pelo y asienta
-        const k=clamp((now-t0)/DUR),spin=1-Math.pow(1-k,4),grow=clamp(k/.62),b=1.55,sc=1+(b+1)*Math.pow(grow-1,3)+b*Math.pow(grow-1,2);
+        const k=clamp(t/DUR),spin=1-Math.pow(1-k,4),grow=clamp(k/.62),b=1.55,sc=1+(b+1)*Math.pow(grow-1,3)+b*Math.pow(grow-1,2);
         ry=rest.y-Math.PI*6*(1-spin);rx=rest.x+.55*Math.pow(1-k,3);coin.scale.setScalar(.18+.82*sc);coin.position.y=-.5*Math.pow(1-grow,3);
         const flash=Math.exp(-Math.pow((k-.6)/.09,2));ren.toneMappingExposure=base*(.35+.65*clamp(k/.5)+.55*flash);
         light.position.set(-3+7*clamp((k-.55)/.45),3.2,2);
         if(!hit&&k>.56){hit=true;celebrate()}
-        if(k===1){entry=false;coin.scale.setScalar(1);coin.position.y=0;ren.toneMappingExposure=base}
+        if(k===1)settle();
       }else if(!grab){
-        ry+=vy;vy*=.95;if(Math.abs(vy)<.012){const face=Math.round((ry-rest.y)/Math.PI)*Math.PI+rest.y;ry+=(face-ry)*.08;vy*=.8}rx+=(rest.x-rx)*.08;
-        light.position.x+=(-3-light.position.x)*.03;
+        ry+=vy*f;vy*=Math.pow(.95,f);if(Math.abs(vy)<.012){const face=Math.round((ry-rest.y)/Math.PI)*Math.PI+rest.y;ry+=(face-ry)*(1-Math.pow(.92,f));vy*=Math.pow(.8,f)}rx+=(rest.x-rx)*(1-Math.pow(.92,f));
+        light.position.x+=(-3-light.position.x)*(1-Math.pow(.97,f));
       }
       // en reposo respira: un vaivén mínimo para que la luz recorra el metal
-      const calm=!entry&&!grab&&Math.abs(vy)<.002;idleAt=calm?idleAt??now:null;
-      const u=idleAt==null||still?0:clamp((now-idleAt)/1500),w=now/1000;
-      coin.rotation.set(rx+Math.sin(w*.9)*.035*u,ry+Math.sin(w*.6)*.11*u,0);
+      idle=!entry&&!grab&&Math.abs(vy)<.002?idle+dt:0;
+      const q=still?0:clamp(idle/1500),w=now/1000;
+      coin.rotation.set(rx+Math.sin(w*.9)*.035*q,ry+Math.sin(w*.6)*.11*q,0);
       ren.render(scene,cam);
       if(!still||entry||grab||Math.abs(vy)>.001)raf=requestAnimationFrame(loop)};
-    const wake=()=>{if(!raf)raf=requestAnimationFrame(loop)};
-    stage.classList.add('live');wake();
+    const wake=()=>{if(!raf){prev=null;raf=requestAnimationFrame(loop)}};
+    // primer dibujo a oscuras (sube texturas y compila): el reloj arranca después
+    ren.render(scene,cam);ren.clear();
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!alive)return;if(!first)ren.render(scene,cam);stage.classList.add('live');wake()}));
     let down=null;
-    cv.onpointerdown=e=>{if(entry){entry=false;coin.scale.setScalar(1);coin.position.y=0;ren.toneMappingExposure=base;if(!hit){hit=true;celebrate()}ry=rest.y}grab={x:e.clientX,y:e.clientY};down={x:e.clientX,y:e.clientY,t:e.timeStamp};vy=0;cv.setPointerCapture(e.pointerId);wake()};
+    cv.onpointerdown=e=>{if(entry){settle();if(!hit){hit=true;celebrate()}ry=rest.y}grab={x:e.clientX,y:e.clientY};down={x:e.clientX,y:e.clientY,t:e.timeStamp};vy=0;cv.setPointerCapture(e.pointerId);wake()};
     cv.onpointermove=e=>{if(!grab)return;const dx=(e.clientX-grab.x)*.012;ry+=dx;vy=dx;rx=Math.max(-.6,Math.min(.6,rx+(e.clientY-grab.y)*.006));grab={x:e.clientX,y:e.clientY};wake()};
     cv.onpointerup=cv.onpointercancel=e=>{grab=null;
       // un toque le da la vuelta
