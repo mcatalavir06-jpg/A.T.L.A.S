@@ -1671,6 +1671,13 @@ const LEVELS=[[250,TT('Aprendizaje'),TT('Un 20 % son 50 €. Adecuado mientras c
 const CHECKS=[TT('Miro la comisión antes de confirmar cada compra'),TT('Entiendo que una pérdida sin vender también cuenta'),TT('Tengo dinero aparte para imprevistos')];
 let choice=null;
 let setUI=null;
+// idioma: se elige, no cambia con un toque suelto
+function askLang(){
+  const d=el('dialog','');d.id='ask_';const seg=el('div','pfx'),no=el('button','ghost',TT('Cancelar'));no.type='button';
+  for(const [v,t] of [['es','Español'],['en','English']]){const b=el('button','',t);b.type='button';b.setAttribute('aria-pressed',String(v===LANG));
+    b.onclick=()=>{if(v===LANG)return d.close();try{localStorage.setItem('atlas:ajustes/idioma',JSON.stringify({lang:v}))}catch(e){}d.close();location.reload()};seg.append(b)}
+  no.onclick=()=>d.close();d.onclose=()=>d.remove();d.append(el('h2','','Idioma · Language'),seg,no);document.body.append(d);d.showModal();
+}
 function renderSettings(){
   const box=$('settings');
   if(!setUI){
@@ -1707,7 +1714,7 @@ function renderSettings(){
     row(TT('Tu plan'),planStart?.start?TT('Desde el ')+day(planStart.start):TT('Sin empezar'),()=>$('tabC').click()),
     row(TT('Cómo llamarte'),profileName()||TT('Sin nombre'),askProfile),
     row(TT('PIN de acceso'),stored('ajustes/pin')?TT('Activado'):TT('Desactivado'),pinSettings),
-    row('Idioma · Language',LANG==='en'?'English':'Español',()=>{localStorage.setItem('atlas:ajustes/idioma',JSON.stringify({lang:LANG==='en'?'es':'en'}));location.reload()}),
+    row('Idioma · Language',LANG==='en'?'English':'Español',askLang),
     row(TT('Próximo informe'),reportMonths.has(m)?next.toLocaleDateString(LOC,{day:'numeric',month:'long'}):TT('Disponible'),()=>$('tabF').click()));
 }
 let report=null,who='cautious';
