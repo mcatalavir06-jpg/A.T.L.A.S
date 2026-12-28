@@ -1213,6 +1213,22 @@ let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>6e4&&stored('ajustes/pin'))pinPad('open')});
 const colors=new Map(),color=k=>{if(!colors.has(k))colors.set(k,'var(--s'+(colors.size%4+1)+')');return colors.get(k)};
 $('hello').textContent=greeting();
+// las hojas se cierran arrastrándolas hacia abajo, como en el móvil
+for(const id of ['sheet','asheet','gsheet','psheet','dsheet']){const d=$(id);if(!d)continue;let g=null;
+  const reset=()=>{d.style.transform=d.style.transition=''};
+  d.addEventListener('touchstart',e=>{g=null;if(e.touches.length>1||e.target.closest('#save,#asave,#pickList,input[type=range],textarea'))return;
+    for(let n=e.target;n;n=n===d?null:n.parentElement)if(n.scrollTop>0)return;
+    g={x:e.touches[0].clientX,y:e.touches[0].clientY,t:e.timeStamp,dy:0,on:false}},{passive:true});
+  d.addEventListener('touchmove',e=>{if(!g)return;const dx=e.touches[0].clientX-g.x,dy=e.touches[0].clientY-g.y;
+    if(!g.on){if(Math.abs(dx)<8&&Math.abs(dy)<8)return;if(dy<=0||Math.abs(dx)>dy){g=null;return}g.on=true;d.style.transition='none';document.activeElement?.blur?.()}
+    e.preventDefault();g.dy=Math.max(0,dy);d.style.transform='translateY('+g.dy+'px)'},{passive:false});
+  const end=e=>{if(!g?.on){g=null;return}const {dy,t}=g;g=null;
+    const away=e.type!=='touchcancel'&&(dy>110||(dy>40&&dy/(e.timeStamp-t)>.5));
+    d.style.transition='transform .22s cubic-bezier(.32,.72,0,1),opacity .22s ease';
+    if(!away){d.style.transform='translateY(0)';setTimeout(reset,240);return}
+    d.style.transform='translateY(100%)';setTimeout(()=>{d.close();setTimeout(reset,320)},200)};
+  d.addEventListener('touchend',end);d.addEventListener('touchcancel',end);
+}
 $('open').onclick=()=>openTrade('buy');$('close').onclick=()=>$('sheet').close();
 const slide=n=>{const from='AEBFCD'.indexOf(n)>'AEBFCD'.indexOf(current)?36:-36,changed=n!==current;current=n;if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){$('view'+n).animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'});[...$('view'+n).children].slice(0,7).forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:560,delay:i*35,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))}};
 const TITLES={get A(){return greeting()},E:'Cartera',B:'Movimientos',F:'Asesores',C:'Plan',D:'Ajustes'};
