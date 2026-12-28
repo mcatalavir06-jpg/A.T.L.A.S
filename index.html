@@ -2222,8 +2222,14 @@ const MEDALS=[
   {id:'first',accent:'#14b86a',name:['Primer paso','First step'],how:['Apunta tu primera compra.','Record your first purchase.'],done:['Ya eres inversor. El primero era el difícil.','You are an investor now. The first one was the hard one.']},
   {id:'n100',accent:'#2f55f5',name:['Primeros 100 €','First €100'],how:['Aporta 100 € en total.','Contribute €100 in total.'],done:['Has aportado tus primeros 100 €.','You have contributed your first €100.']},
   {id:'flame',accent:'#f4611f',name:['Constancia','Consistency'],how:['Aporta tres meses seguidos.','Contribute three months in a row.'],done:['Tres meses seguidos aportando. La disciplina, a diferencia de la bolsa, depende de ti.','Three months in a row. Unlike markets, discipline is up to you.']},
+  {id:'trio',accent:'#84cc16',name:["Tres patas", "Three legs"],how:["Ten tres activos distintos.", "Own three different assets."],done:["Ya no lo fías todo a una carta.", "No longer everything on one card."]},
   {id:'n500',accent:'#8b5cf6',name:['Medio millar','Half a grand'],how:['Aporta 500 € en total.','Contribute €500 in total.'],done:['500 € aportados. Esto ya va en serio.','€500 contributed. This is getting serious.']},
+  {id:'half',accent:'#14b8a6',name:["Medio año", "Half a year"],how:["Aporta seis meses seguidos.", "Contribute six months in a row."],done:["Seis meses sin fallar. Ya es costumbre.", "Six months without missing. It is a habit now."]},
+  {id:'n1000',accent:'#ec4899',name:["Cuatro cifras", "Four figures"],how:["Aporta 1.000 € en total.", "Contribute €1,000 in total."],done:["1.000 € aportados. Cuatro cifras, ni una regalada.", "€1,000 contributed. Every euro earned."]},
+  {id:'mid',accent:'#d946ef',name:["Medio camino", "Halfway"],how:["Llega a la mitad de tu meta.", "Reach half of your goal."],done:["Media meta hecha. La otra mitad suele ir más deprisa.", "Halfway there. The second half tends to go faster."]},
+  {id:'year',accent:'#6366f1',name:["Un año entero", "A full year"],how:["Aporta doce meses seguidos.", "Contribute twelve months in a row."],done:["Doce meses seguidos. Muy pocos llegan hasta aquí.", "Twelve months in a row. Few get this far."]},
   {id:'anchor',accent:'#0ea5e9',name:['Temple','Nerve'],how:['Un año sin vender con pérdidas.','A year without selling at a loss.'],done:['Un año sin vender con pérdidas. Nervios de acero.','A year without selling at a loss. Nerves of steel.']},
+  {id:'backup',accent:'#94a3b8',name:["A buen recaudo", "Safe keeping"],how:["Haz tu primera copia de seguridad.", "Make your first backup."],done:["Tus datos tienen copia. Tu yo del futuro lo agradece.", "Your data is backed up. Future you says thanks."]},
   {id:'summit',accent:'#e0a526',name:['La meta','The goal'],how:['Alcanza la cifra que te marcaste.','Reach the figure you set.'],done:['Lo conseguiste. Puedes fijar la siguiente.','You made it. You can set the next one.']}
 ];
 // letra propia, incrustada para que se vea igual en cualquier móvil
@@ -2237,6 +2243,15 @@ const SYM={
     g.moveTo(8,10);g.bezierCurveTo(-30,65,-90,90,-90,140);g.bezierCurveTo(-90,195,-45,215,0,215);g.bezierCurveTo(55,215,95,185,95,130);g.bezierCurveTo(95,80,45,60,8,10);g.fill('evenodd')},
   anchor(g){g.lineWidth=44;g.beginPath();g.arc(0,-185,48,0,7);g.stroke();g.beginPath();g.moveTo(0,-135);g.lineTo(0,205);g.moveTo(-95,-70);g.lineTo(95,-70);g.stroke();
     g.beginPath();g.arc(0,20,185,.12*Math.PI,.88*Math.PI);g.stroke();for(const s of [-1,1]){g.beginPath();g.moveTo(s*215,35);g.lineTo(s*122,70);g.lineTo(s*200,142);g.closePath();g.fill()}},
+  n1000(g){figure(g,'1K')},
+  trio(g){g.lineWidth=40;for(const [x,y] of [[0,-105],[-112,85],[112,85]]){g.beginPath();g.arc(x,y,122,0,7);g.stroke()}},
+  half(g){g.lineWidth=40;g.beginPath();g.moveTo(-150,-235);g.lineTo(150,-235);g.moveTo(-150,235);g.lineTo(150,235);g.stroke();
+    g.lineWidth=34;g.beginPath();g.moveTo(-112,-225);g.bezierCurveTo(-112,-80,-25,-60,-25,0);g.bezierCurveTo(-25,60,-112,80,-112,225);g.moveTo(112,-225);g.bezierCurveTo(112,-80,25,-60,25,0);g.bezierCurveTo(25,60,112,80,112,225);g.stroke();
+    g.beginPath();g.moveTo(-95,215);g.bezierCurveTo(-80,120,80,120,95,215);g.closePath();g.fill();g.beginPath();g.moveTo(-70,-120);g.lineTo(70,-120);g.lineTo(0,-35);g.closePath();g.fill()},
+  mid(g){g.lineWidth=36;g.beginPath();g.arc(0,0,215,0,7);g.stroke();g.beginPath();g.arc(0,0,155,-.5*Math.PI,.5*Math.PI);g.closePath();g.fill()},
+  year(g){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?108:255;g[i?'lineTo':'moveTo'](r*Math.cos(a),18+r*Math.sin(a))}g.closePath();g.fill()},
+  backup(g){g.lineWidth=40;g.beginPath();g.moveTo(0,-245);g.bezierCurveTo(70,-195,140,-180,200,-175);g.bezierCurveTo(205,40,130,170,0,245);g.bezierCurveTo(-130,170,-205,40,-200,-175);g.bezierCurveTo(-140,-180,-70,-195,0,-245);g.closePath();g.stroke();
+    g.lineWidth=48;g.beginPath();g.moveTo(-85,0);g.lineTo(-22,65);g.lineTo(95,-62);g.stroke()},
   summit(g){g.beginPath();g.moveTo(-255,205);g.lineTo(-20,-95);g.lineTo(55,0);g.lineTo(110,-55);g.lineTo(255,205);g.closePath();g.fill();g.lineWidth=28;g.beginPath();g.moveTo(-20,-90);g.lineTo(-20,-260);g.stroke();g.beginPath();g.moveTo(-6,-262);g.lineTo(130,-222);g.lineTo(-6,-176);g.closePath();g.fill()}
 };
 function figure(g,t){g.textAlign='center';g.textBaseline='middle';g.font='800 270px AtlasCoin,sans-serif';g.letterSpacing='-8px';g.fillText(t,-4,-34);g.font='800 88px AtlasCoin,sans-serif';g.letterSpacing='18px';g.fillText('EUR',9,150);g.letterSpacing='0px'}
@@ -2244,9 +2259,9 @@ function figure(g,t){g.textAlign='center';g.textBaseline='middle';g.font='800 27
 function reverse(g,lines){
   g.textAlign='center';g.textBaseline='middle';
   const line=(t,y,size,sp,max)=>{g.letterSpacing=sp+'px';g.font='500 '+size+'px AtlasThin,sans-serif';const w=g.measureText(t).width;if(w>max)g.font='500 '+size*max/w+'px AtlasThin,sans-serif';g.fillText(t,sp/2,y)};
-  const n=lines.length,y0=-(n-1)*64/2-36;
+  const n=lines.length,y0=-(n-1)*64/2;
   lines.forEach((t,i)=>line(t,y0+i*64,44,7,470));
-  line('A.T.L.A.S.',170,32,12,300);g.letterSpacing='0px';
+  line('A.T.L.A.S.',205,32,12,300);g.letterSpacing='0px';
 }
 // desenfoque propio: Safari no admite filtros en el lienzo
 function soften(a,N,r){const b=new Float32Array(N*N),c=new Float32Array(N*N),pass=(s,d,step,line)=>{for(let y=0;y<N;y++){let sum=0;const at=x=>s[y*line+Math.min(N-1,Math.max(0,x))*step];for(let x=-r;x<=r;x++)sum+=at(x);for(let x=0;x<N;x++){d[y*line+x*step]=sum/(2*r+1);sum+=at(x+r+1)-at(x-r)}}};pass(a,b,1,N);pass(b,c,N,1);return c}
@@ -2265,18 +2280,20 @@ function buildCoin(T,o){
     // como en una ficha acuñada: relleno liso y mate, con el filo que recoge la luz
     const solid=col=>{const x=mk(),g=x.getContext('2d');g.drawImage(L,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,N,N);return x};
     // símbolo biselado; texto plano, con un brillo apenas perceptible debajo
-    if(sym){c.drawImage(solid(off?'#3a3d45':'#8f887e'),3,4);c.drawImage(solid(off?'#d3d7e0':'#ffffff'),-3,-4)}
+    if(sym){c.drawImage(solid(off?'#14161c':'#57514a'),6,9);c.drawImage(solid(off?'#e4e7ee':'#ffffff'),-5,-7)}
     else{c.globalAlpha=.45;c.drawImage(solid(off?'#6b707c':'#ffffff'),0,2);c.globalAlpha=1}c.drawImage(solid(off?'#9ca1ac':sym?'#7b756d':'#55504a'),0,0);m.drawImage(solid(mm(.5,.85)),0,0);
     const read=cv=>{const d=cv.getContext('2d').getImageData(0,0,N,N).data,a=new Float32Array(N*N);for(let i=0;i<N*N;i++)a[i]=d[i*4]/255*d[i*4+3]/255;return a};
     const height=soften(read(H),N,2),relief=soften(soften(read(L),N,3),N,2);if(!sym)for(let i=0;i<relief.length;i++)relief[i]=0;
+    // el símbolo además sobresale en la propia malla, para que tenga canto al girar
+    const raise=sym?soften(read(L),N,5):null;
     // el símbolo se esculpe con un mapa de normales: bordes nítidos sin depender de la malla
     const NM=mk(),nm=NM.getContext('2d'),img=nm.createImageData(N,N),q=img.data;
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,dx=(relief[i+(x<N-1?1:0)]-relief[i-(x>0?1:0)])*7,dy=(relief[i+(y<N-1?N:0)]-relief[i-(y>0?N:0)])*7,len=Math.hypot(dx,dy,1),p=i*4;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,dx=(relief[i+(x<N-1?1:0)]-relief[i-(x>0?1:0)])*13,dy=(relief[i+(y<N-1?N:0)]-relief[i-(y>0?N:0)])*13,len=Math.hypot(dx,dy,1),p=i*4;
       q[p]=(-dx/len*.5+.5)*255;q[p+1]=(dy/len*.5+.5)*255;q[p+2]=(1/len*.5+.5)*255;q[p+3]=255}
     nm.putImageData(img,0,0);
     const pos=[],uv=[],idx=[];
     for(let i=0;i<=rings;i++)for(let j=0;j<=segs;j++){const ang=j/segs*2*Math.PI,k=i/rings,sm=Math.min(1,Math.max(0,(k-.95)/.012)),notch=((mirrored?(segs*1.5-j)%segs:j)%per<per/2?0:1)*sm,rr=k*(1-.022*notch),x=rr*Math.cos(ang),y=rr*Math.sin(ang),edge=Math.max(0,(k-.985)/.015);
-      const z=height[(((1-y*.998)*511.5)|0)*N+(((x*.998+1)*511.5)|0)]*.042*(1-edge)-edge*edge*.02-notch*.022;pos.push(x,y,z);uv.push((x+1)/2,(y+1)/2)}
+      const at=(((1-y*.998)*511.5)|0)*N+(((x*.998+1)*511.5)|0),z=(height[at]*.042+(raise?raise[at]*.05:0))*(1-edge)-edge*edge*.02-notch*.022;pos.push(x,y,z);uv.push((x+1)/2,(y+1)/2)}
     const W=segs+1;for(let i=0;i<rings;i++)for(let j=0;j<segs;j++){const p=i*W+j;idx.push(p,p+W,p+W+1,p,p+W+1,p+1)}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
     return new T.Mesh(geo,new T.MeshStandardMaterial({map:tex(C,true),normalMap:tex(NM),roughnessMap:tex(M),metalnessMap:tex(M),roughness:1,metalness:1}));
@@ -2310,23 +2327,31 @@ function medalState(){
   const bs=[...(buys||[])].sort((a,b)=>a.date.localeCompare(b.date)),out={};
   const total=bs.reduce((t,b)=>t+b.eur,0);
   out.first={date:bs[0]?.date,frac:0,progress:tr(['Sin compras todavía','No purchases yet'])};
-  for(const [id,goal_] of [['n100',100],['n500',500]]){let sum=0;out[id]={frac:total/goal_,date:bs.find(b=>(sum+=b.eur)>=goal_-.001)?.date,progress:money(total)+tr([' de ',' of '])+money(goal_)}}
+  for(const [id,goal_] of [['n100',100],['n500',500],['n1000',1000]]){let sum=0;out[id]={frac:total/goal_,date:bs.find(b=>(sum+=b.eur)>=goal_-.001)?.date,progress:money(total)+tr([' de ',' of '])+money(goal_)}}
   // meses seguidos con alguna compra
-  const num_=m=>+m.slice(0,4)*12+(+m.slice(5,7)-1);let run=0,last=null,when;
-  for(const b of bs){const n=num_(b.date);if(n===last)continue;run=last!=null&&n===last+1?run+1:1;last=n;if(run>=3&&!when)when=b.date}
+  const num_=m=>+m.slice(0,4)*12+(+m.slice(5,7)-1);let run=0,last=null;const streak={};
+  for(const b of bs){const n=num_(b.date);if(n===last)continue;run=last!=null&&n===last+1?run+1:1;last=n;for(const k of [3,6,12])if(run>=k)streak[k]??=b.date}
   const current=last!=null&&num_(today())-last<=1?run:0;
-  out.flame={date:when,frac:current/3,progress:Math.min(current,3)+tr([' de 3 meses',' of 3 months'])};
+  for(const [id,k] of [['flame',3],['half',6],['year',12]])out[id]={date:streak[k],frac:current/k,progress:Math.min(current,k)+tr([' de '+k+' meses',' of '+k+' months'])};
+  // tres activos distintos: cuenta el día en que entra el tercero
+  const names=new Set();let third;for(const b of bs){names.add(key(b.asset));if(names.size===3){third=b.date;break}}
+  out.trio={date:third,frac:names.size/3,progress:names.size+tr([' de 3 activos',' of 3 assets'])};
+  // primera copia de seguridad
+  let copy=null;try{copy=localStorage.getItem('atlas:primera-copia')||localStorage.getItem('atlas:copiado');if(copy)localStorage.setItem('atlas:primera-copia',copy)}catch(e){}
+  out.backup={date:copy||undefined,frac:0,progress:tr(['Sin copia todavía','No backup yet'])};
   // un año entero sin ninguna venta con pérdidas
   const res=ledger().result,losses=sales.filter(v=>res.get(v.id)<-.005).map(v=>v.date).sort(),year=d=>(+d.slice(0,4)+1)+d.slice(4);
   let from=bs[0]?.date,kept;
   if(from){for(const l of losses){if(year(from)<=l){kept??=year(from)}from=l>from?l:from}if(year(from)<=today())kept??=year(from)}
   const months=from?Math.max(0,Math.min(12,num_(today())-num_(from)-(today().slice(8)<from.slice(8)?1:0))):0;
   out.anchor={date:kept,frac:months/12,progress:months+tr([' de 12 meses',' of 12 months'])};
-  // la meta: una vez alcanzada, se queda
+  // la meta y su mitad: una vez alcanzadas, se quedan
   const target=goal?.target,now=(prices?positions().reduce((t,p)=>t+p.value,0):0)+others.reduce((t,a)=>t+net(a),0);
-  let got=null;try{got=JSON.parse(localStorage.getItem('atlas:meta-lograda'))}catch(e){}
-  if(target&&prices&&now>=target&&got?.target!==target){got={target,date:today()};try{localStorage.setItem('atlas:meta-lograda',JSON.stringify(got))}catch(e){}}
-  out.summit={frac:target?Math.max(0,now)/target:0,date:target&&got?.target===target?got.date:undefined,progress:target?Math.min(99,Math.floor(Math.max(0,now)/target*100))+' %':tr(['Fija tu meta','Set your goal'])};
+  for(const [id,part,store_] of [['summit',1,'atlas:meta-lograda'],['mid',.5,'atlas:media-meta']]){
+    const aim=target*part;let got=null;try{got=JSON.parse(localStorage.getItem(store_))}catch(e){}
+    if(target&&prices&&now>=aim&&got?.target!==target){got={target,date:today()};try{localStorage.setItem(store_,JSON.stringify(got))}catch(e){}}
+    out[id]={frac:target?Math.max(0,now)/aim:0,date:target&&got?.target===target?got.date:undefined,progress:target?Math.min(99,Math.floor(Math.max(0,now)/aim*100))+' %':tr(['Fija tu meta','Set your goal'])};
+  }
   return out;
 }
 // logros que ya se han abierto: el resto se estrena con ceremonia
@@ -2363,6 +2388,7 @@ function medalBack(s){
   const who=profileName(),d=new Date(s.date+'T12:00:00'),up=t=>t.toLocaleUpperCase(LOC);
   return [tr(who?['GANADO POR','EARNED BY']:['CONSEGUIDO EL','EARNED ON']),...(who?[up(who)]:[]),up(d.toLocaleDateString(LOC,{day:'numeric',month:'long'})),String(d.getFullYear())];
 }
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#tabD'))queueMicrotask(renderHitos)});
 const EASE_OUT='cubic-bezier(.16,1,.3,1)';
 function openMedal(x,s,from){
   const seen=seenMedals(),first=!!s.date&&!seen.includes(x.id)&&!still;
