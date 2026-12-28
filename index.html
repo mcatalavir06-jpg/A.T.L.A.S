@@ -986,6 +986,11 @@ body[data-view="A"] header #open,body:not([data-view]) header #open{display:none
 .medal-bar{width:min(58%,230px);height:6px;margin:16px auto 0;border-radius:3px;background:#2a2a2e;overflow:hidden}.medal-bar i{display:block;height:100%;border-radius:3px}
 /*fin hitos-css*/
 #hitosMore#hitosMore{width:auto!important;min-width:0!important;min-height:30px!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;color:var(--muted)!important;opacity:.75;font-size:.72rem;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+header #eye#eye{order:2;position:relative;flex:none;width:40px;min-width:0;height:40px;min-height:40px;margin:0 -4px 0 0;padding:0;display:grid;place-items:center;background:none!important;border:0!important;box-shadow:none!important;color:#fff}
+#eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#eye .slash{display:none}#eye[aria-pressed="true"] .slash{display:block}#eye[aria-pressed="true"]{color:var(--muted)}
+body[data-view="D"] #eye#eye{display:none}
+html.veil{background:#070809 url(icon-512.png) center 45%/96px no-repeat!important}
+html.veil body,html.veil body *{visibility:hidden!important;transition:none!important}html.veil body{background:none!important}
 </style>
 </head>
 <body>
@@ -994,6 +999,7 @@ body[data-view="A"] header #open,body:not([data-view]) header #open{display:none
   <span class="brand">A.T.L.A.S.</span>
   <span class="status" id="status" role="status">Iniciando sistemas</span>
   <button type="button" id="filterBtn" aria-label="Filtrar" aria-expanded="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg></button>
+  <button type="button" id="eye" aria-label="Modo discreto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button>
   <button type="button" id="open" aria-label="Apuntar compra"><b aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></b></button>
   <button type="button" class="gear" id="tabD" aria-label="Ajustes" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
   <button type="button" id="sback" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
@@ -1295,7 +1301,7 @@ for(const id of ['sheet','asheet','gsheet','psheet','dsheet']){const d=$(id);if(
     d.style.transform='translateY(100%)';setTimeout(()=>{d.close();setTimeout(reset,320)},200)};
   d.addEventListener('touchend',end);d.addEventListener('touchcancel',end);
 }
-$('open').onclick=()=>openTrade('buy');$('close').onclick=()=>$('sheet').close();
+$('eye').onclick=()=>setHide(!HIDE);paintEye();$('open').onclick=()=>openTrade('buy');$('close').onclick=()=>$('sheet').close();
 const slide=n=>{const from='AEBFCD'.indexOf(n)>'AEBFCD'.indexOf(current)?36:-36,changed=n!==current;current=n;if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches){$('view'+n).animate([{opacity:0},{opacity:1}],{duration:280,easing:'ease-out'});[...$('view'+n).children].slice(0,7).forEach((c,i)=>c.animate([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:560,delay:i*35,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))}};
 const TITLES={get A(){return greeting()},E:TT('Cartera'),B:TT('Movimientos'),F:TT('Asesores'),C:TT('Plan'),D:TT('Ajustes')};
 let backTo='A';
@@ -1727,7 +1733,8 @@ function askLang(){
   no.onclick=()=>d.close();d.onclose=()=>d.remove();d.append(el('h2','','Idioma · Language'),seg,no);document.body.append(d);d.showModal();
 }
 const sw=(name,on,go)=>{const b=el('button','set-row');b.type='button';b.setAttribute('role','switch');b.setAttribute('aria-checked',String(on));b.append(el('span','',name),el('i','sw_'));b.onclick=go;return b};
-function setHide(v){HIDE=v;const x=document.querySelector('.set-backup');if(x&&v){x.hidden=true;x.value=''}try{localStorage.setItem('atlas:discreto',v?'1':'0')}catch(e){}render();renderAssets();renderOrders();renderGoal();renderSettings()}
+function paintEye(){$('eye').setAttribute('aria-pressed',HIDE)}
+function setHide(v){HIDE=v;paintEye();const x=document.querySelector('.set-backup');if(x&&v){x.hidden=true;x.value=''}try{localStorage.setItem('atlas:discreto',v?'1':'0')}catch(e){}render();renderAssets();renderOrders();renderGoal();renderSettings()}
 const ago=d=>{if(!d)return TT('Nunca');const n=Math.round((new Date(today())-new Date(d))/864e5);return n<1?TT('Hoy'):n===1?TT('Ayer'):LANG==='en'?n+' days ago':'Hace '+n+' días'};
 let copied=(()=>{try{return localStorage.getItem('atlas:copiado')}catch(e){return null}})();
 const lockNow=()=>stored('ajustes/bloqueo')?.now===true;
@@ -2978,6 +2985,12 @@ const timer=setTimeout(()=>fail(TT('No se han podido cargar los datos. Vuelve a 
   db.collection('precios').onSnapshot(s=>{prices=new Map(s.docs.map(d=>[d.id,d.data()]));ready()},err);
 })();
 })();
+// cortina de privacidad: tapa la app al salir de ella o abrir el selector de aplicaciones
+const veil=on=>document.documentElement.classList.toggle('veil',on);
+addEventListener('blur',()=>veil(true));addEventListener('pagehide',()=>veil(true));
+addEventListener('focus',()=>veil(false));addEventListener('pageshow',()=>veil(false));
+document.addEventListener('visibilitychange',()=>veil(document.hidden));
+addEventListener('pointerdown',()=>veil(false),true);
 </script>
 </body>
 </html>
