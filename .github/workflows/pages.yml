@@ -18,15 +18,22 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      # al subir cambios solo se publica; los precios se actualizan en su horario
       - name: Actualizar cotizaciones
+        if: github.event_name != 'push'
         run: python3 -I scripts/quotes.py
         continue-on-error: true
       - name: Guardar las cotizaciones
+        if: github.event_name != 'push'
+        continue-on-error: true
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add q 2>/dev/null || true
-          git diff --cached --quiet || (git commit -m "Precios del día" && git push)
+          git diff --cached --quiet || (git commit -m "Precios del día" && git pull --rebase && git push)
       - name: Preparar la web
         run: |
           mkdir site
