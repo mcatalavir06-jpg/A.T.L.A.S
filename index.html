@@ -925,6 +925,10 @@ nav.glass{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 14px))!important
 #sheet::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.72)}
 #sheet[open]{transition:opacity .14s ease-out,transform .28s cubic-bezier(.32,.72,0,1),overlay .28s allow-discrete,display .28s allow-discrete}
 button{touch-action:manipulation}
+/* sin recuadros ni destellos azules al tocar o al abrir una hoja */
+*{-webkit-tap-highlight-color:transparent}
+.xbtn:focus,.xbtn:focus-visible,#close:focus,#close:focus-visible{outline:none!important;box-shadow:none!important}
+@media (hover:none){button:focus,button:focus-visible,[tabindex]:focus,[tabindex]:focus-visible,summary:focus{outline:none!important}}
 </style>
 </head>
 <body>
