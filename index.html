@@ -912,6 +912,8 @@ html,*{scrollbar-width:none!important;-ms-overflow-style:none}
 #ask_ h2{margin:0;font-size:1.15rem}#ask_ input,#ask_ textarea{width:100%;background:#070809;border:1px solid rgba(255,255,255,.14);border-radius:14px;color:#fff;font:inherit;font-size:16px;padding:12px;outline:none;resize:none}
 #ask_ p{margin:0;font-size:.8rem}#ask_ button{min-height:46px;border-radius:999px;border:0;font:600 .95rem inherit;background:#fff;color:#070809}#ask_ button.ghost{background:none;color:#fff}
 body{padding-top:env(safe-area-inset-top,0px)}
+/* barra más abajo y con el mismo margen abajo que a los lados, para seguir la curva de la pantalla */
+nav.glass{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 14px))!important;width:min(360px,calc(100vw - 40px))!important}
 </style>
 </head>
 <body>
