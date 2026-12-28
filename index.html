@@ -921,6 +921,10 @@ nav.glass{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 14px))!important
 #ask_#ask_ .pfx button{box-shadow:none!important;background:#070809!important;color:#fff!important;border:1px solid rgba(255,255,255,.14)!important;white-space:nowrap;opacity:1!important}
 #ask_#ask_ .pfx button[aria-pressed="true"]{background:#fff!important;color:#070809!important;border-color:#fff!important}
 #ask_#ask_>button{box-shadow:none!important}
+/* las hojas responden al instante: sin desenfoque de fondo (cuesta fotogramas en el móvil) y con entrada más corta */
+#sheet::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(0,0,0,.72)}
+#sheet[open]{transition:opacity .14s ease-out,transform .28s cubic-bezier(.32,.72,0,1),overlay .28s allow-discrete,display .28s allow-discrete}
+button{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -1428,7 +1432,7 @@ $('aPlan').onclick=()=>{openTrade('buy');$('later').checked=true;$('later').onch
 $('aPrice').onclick=()=>{const open=buys&&prices?positions():[];if(open.length===1){openKey=open[0].k;range='1 D';renderPosition();$('psheet').showModal();$('psheet').scrollTo(0,9999)}else $('tabE').click()};
 // al pulsar: el icono se mueve y cambia de color antes de abrir
 document.querySelectorAll('.actions button').forEach(b=>{const go=b.onclick;let busy=false;
-  b.onclick=e=>{if(busy)return;busy=true;b.classList.add('hit');setTimeout(()=>{busy=false;go.call(b,e)},260);setTimeout(()=>b.classList.remove('hit'),900)}});
+  b.onclick=e=>{b.classList.add('hit');go.call(b,e);setTimeout(()=>b.classList.remove('hit'),900)}});
 $('allOps').onclick=()=>$('tabB').click();
 
 // meta a largo plazo: progreso y escenarios, nunca promesas
