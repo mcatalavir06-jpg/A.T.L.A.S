@@ -2323,6 +2323,8 @@ function coinStage(T,canvas,size,locked){
 }
 // ---- Hitos ----
 const tr=a=>a[LANG==='en'?1:0];
+// revisión temporal: todos abiertos sin guardar nada; poner a false para volver a lo real
+const PREVIEW=true,previewSeen=[];
 function medalState(){
   const bs=[...(buys||[])].sort((a,b)=>a.date.localeCompare(b.date)),out={};
   const total=bs.reduce((t,b)=>t+b.eur,0);
@@ -2352,16 +2354,17 @@ function medalState(){
     if(target&&prices&&now>=aim&&got?.target!==target){got={target,date:today()};try{localStorage.setItem(store_,JSON.stringify(got))}catch(e){}}
     out[id]={frac:target?Math.max(0,now)/aim:0,date:target&&got?.target===target?got.date:undefined,progress:target?Math.min(99,Math.floor(Math.max(0,now)/aim*100))+' %':tr(['Fija tu meta','Set your goal'])};
   }
+  if(PREVIEW)for(const k in out)out[k].date||=today();
   return out;
 }
 // logros que ya se han abierto: el resto se estrena con ceremonia
-const seenMedals=()=>{try{return JSON.parse(localStorage.getItem('atlas:hitos-vistos'))||[]}catch(e){return []}};
+const seenMedals=()=>{if(PREVIEW)return previewSeen;try{return JSON.parse(localStorage.getItem('atlas:hitos-vistos'))||[]}catch(e){return []}};
 const loadThree=()=>(three||=import(THREE_URL).catch(e=>{three=null;throw e}));
 function renderHitos(){
   const box=$('hitos');if(!box||!buys)return;
   const st=medalState(),sig=MEDALS.map(x=>(st[x.id].date||'')+st[x.id].progress).join('|')+LANG+seenMedals().join();if(box.dataset.sig===sig)return;box.dataset.sig=sig;
   const won=MEDALS.filter(x=>st[x.id].date),rest=MEDALS.filter(x=>!st[x.id].date);
-  $('hitosSub').textContent=won.length+tr([' de ',' of '])+MEDALS.length+tr([' conseguidos',' earned']);
+  $('hitosSub').textContent=(PREVIEW?tr(['Vista previa · ','Preview · ']):'')+won.length+tr([' de ',' of '])+MEDALS.length+tr([' conseguidos',' earned']);
   // en Plan solo lo conseguido; «Ver más» abre la colección entera
   box.replaceChildren(el('h3','medal-h',tr(['Conseguidos','Earned'])),won.length?medalGrid(won,st):el('p','muted',tr(['Aún no hay ninguno.','None yet.'])));
   $('hitosMore').onclick=openMedals;
@@ -2406,7 +2409,7 @@ function medalCoin(T,x,s){
 }
 function openMedal(x,s,from){
   const seen=seenMedals(),first=!!s.date&&!seen.includes(x.id)&&!still;
-  if(s.date&&!seen.includes(x.id))try{localStorage.setItem('atlas:hitos-vistos',JSON.stringify([...seen,x.id]))}catch(e){}
+  if(s.date&&!seen.includes(x.id)){if(PREVIEW)previewSeen.push(x.id);else try{localStorage.setItem('atlas:hitos-vistos',JSON.stringify([...seen,x.id]))}catch(e){}}
   const d=el('dialog',''),close=el('button','medal-x','‹'),stage=el('div','medal-stage'),glow=el('i','medal-glow'),wave=el('i','medal-wave'),img=el('img'),info=el('div','medal-info'),fx=el('canvas','medal-fx');
   d.id='medal_';close.type='button';close.setAttribute('aria-label',tr(['Volver','Back']));d.style.setProperty('--accent',s.date?x.accent:'#8a8f98');
   img.src=medalImg(x.id,!s.date);img.alt='';stage.append(glow,wave,img);
