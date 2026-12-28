@@ -962,7 +962,7 @@ body[data-view="A"] header #open,body:not([data-view]) header #open{display:none
 .medal img{width:100%;max-width:118px;height:auto}.medal b{font-size:.78rem;font-weight:600;margin-top:2px}.medal small{font-size:.72rem;color:var(--muted);margin-top:2px}.medal.off b{color:var(--muted)}
 #medal_{position:fixed;inset:0;margin:0;width:100%;max-width:100%;height:100%;max-height:100%;border:0;border-radius:0;background:#000;color:#fff;padding:env(safe-area-inset-top,0) 24px env(safe-area-inset-bottom,0);text-align:center;overflow:hidden}
 #medal_#medal_ .medal-x{position:absolute;left:18px;top:calc(env(safe-area-inset-top,0px) + 18px);z-index:2;width:36px;min-width:36px;height:36px;min-height:36px;padding:0 0 3px;border:0;border-radius:50%;background:#1c1c1e;color:#fff;font-size:1.4rem;box-shadow:none}
-.medal-stage{position:relative;width:min(100vw,420px);aspect-ratio:1;margin:max(52px,8vh) auto 4px;left:50%;transform:translateX(-50%);position:relative;background:radial-gradient(closest-side,var(--glow),transparent)}
+.medal-stage{position:relative;width:min(68vw,290px,40vh);aspect-ratio:1;margin:max(84px,13vh) auto 18px;left:50%;transform:translateX(-50%);position:relative;background:radial-gradient(closest-side,var(--glow),transparent)}
 .medal-stage{margin-left:0;margin-right:0}
 .medal-stage img,.medal-stage canvas{position:absolute;inset:0;width:100%;height:100%}
 .medal-stage canvas{opacity:0;touch-action:none;cursor:grab}.medal-stage.live canvas{opacity:1}.medal-stage.live img{display:none}
@@ -2227,7 +2227,7 @@ function buildCoin(T,o){
   const off=o.locked,base=off?'#73767f':'#ece8e1',ink=off?'#a2a6b0':'#807d79';
   const group=new T.Group(),rings=o.rings,segs=1536>>(o.light?1:0),per=segs/128;
   const tex=(cv,srgb)=>{const t=new T.CanvasTexture(cv);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
-  function face(sym,engraving){
+  function face(sym,engraving,mirrored){
     const H=mk(),C=mk(),M=mk(),h=H.getContext('2d'),c=C.getContext('2d'),m=M.getContext('2d');
     const disc=(r,hv,col,mat)=>[h,c,m].forEach((g,i)=>{g.beginPath();g.arc(R,R,r,0,7);g.fillStyle=[gray(hv),col,mat][i];g.fill()});
     h.fillStyle='#000';h.fillRect(0,0,N,N);
@@ -2238,19 +2238,21 @@ function buildCoin(T,o){
     h.drawImage(tint(gray(200),gray(200)),0,0);c.drawImage(tint(ink,off?'#848995':'#b5b2ae'),0,0);m.drawImage(tint(mm(.42,1),mm(.2,1)),0,0);
     const raw=h.getImageData(0,0,N,N).data,a=new Float32Array(N*N);for(let i=0;i<N*N;i++)a[i]=raw[i*4]/255;const height=soften(a,N,2);
     const pos=[],uv=[],idx=[];
-    for(let i=0;i<=rings;i++)for(let j=0;j<=segs;j++){const ang=j/segs*2*Math.PI,k=i/rings,sm=Math.min(1,Math.max(0,(k-.95)/.012)),notch=(j%per<per/2?0:1)*sm,rr=k*(1-.022*notch),x=rr*Math.cos(ang),y=rr*Math.sin(ang),edge=Math.max(0,(k-.985)/.015);
+    for(let i=0;i<=rings;i++)for(let j=0;j<=segs;j++){const ang=j/segs*2*Math.PI,k=i/rings,sm=Math.min(1,Math.max(0,(k-.95)/.012)),notch=((mirrored?(segs*1.5-j)%segs:j)%per<per/2?0:1)*sm,rr=k*(1-.022*notch),x=rr*Math.cos(ang),y=rr*Math.sin(ang),edge=Math.max(0,(k-.985)/.015);
       const z=height[(((1-y*.998)*511.5)|0)*N+(((x*.998+1)*511.5)|0)]*.085*(1-edge)-edge*edge*.02-notch*.022;pos.push(x,y,z);uv.push((x+1)/2,(y+1)/2)}
     const W=segs+1;for(let i=0;i<rings;i++)for(let j=0;j<segs;j++){const p=i*W+j;idx.push(p,p+W,p+W+1,p,p+W+1,p+1)}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
     return new T.Mesh(geo,new T.MeshStandardMaterial({map:tex(C,true),roughnessMap:tex(M),metalnessMap:tex(M),roughness:1,metalness:1}));
   }
   group.add(face(o.id));
-  if(o.engraving!=null){const back=face(null,o.engraving);back.rotation.y=Math.PI;back.position.z=-.27;group.add(back)}
+  if(o.engraving!=null){const back=face(null,o.engraving,true);back.rotation.y=Math.PI;back.position.z=-.125;group.add(back)}
   const side=(z0,z1,teeth,r,col,rough)=>{const p=[],ix=[];for(let j=0;j<=segs;j++){const a=j/segs*2*Math.PI,rr=r+(teeth?(j%per<per/2?0:-.022):0);p.push(rr*Math.cos(a),rr*Math.sin(a),z0,rr*Math.cos(a),rr*Math.sin(a),z1)}
     for(let j=0;j<segs;j++){const q=j*2;ix.push(q,q+1,q+3,q,q+3,q+2)}let s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(p,3));s.setIndex(ix);s=s.toNonIndexed();s.computeVertexNormals();
     group.add(new T.Mesh(s,new T.MeshStandardMaterial({color:col,metalness:1,roughness:rough,side:T.DoubleSide})))};
-  side(-.018,-.075,1,1,base,.3);side(-.075,-.195,0,1.014,off?'#3a3d44':o.accent,.3);side(-.195,-.252,1,1,base,.3);
-  group.children.forEach(x=>x.position.z+=.135);
+  side(-.015,-.042,1,1,base,.3);side(-.042,-.085,0,1.006,off?'#3a3d44':o.accent,.3);side(-.085,-.112,1,1,base,.3);
+  const core=new T.Mesh(new T.CylinderGeometry(.977,.977,.08,192,1,true),new T.MeshStandardMaterial({color:off?'#3a3d44':'#bdb9b2',metalness:1,roughness:.35,side:T.DoubleSide}));
+  core.rotation.x=Math.PI/2;core.position.z=-.064;group.add(core);
+  group.children.forEach(x=>x.position.z+=.063);
   return group;
 }
 function coinStage(T,canvas,size,locked){
