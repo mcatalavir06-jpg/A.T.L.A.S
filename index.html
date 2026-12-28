@@ -918,6 +918,9 @@ nav.glass{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 14px))!important
 .pfx{display:flex;gap:6px}#ask_ .pfx button{flex:1;background:#070809;color:#fff;border:1px solid rgba(255,255,255,.14)}#ask_ .pfx button[aria-pressed="true"]{background:#fff;color:#070809;border-color:#fff}
 /* en la app instalada del iPhone ya queda un margen debajo: la barra va pegada al borde útil */
 .ios nav.glass{bottom:2px!important}
+#ask_#ask_ .pfx button{box-shadow:none!important;background:#070809!important;color:#fff!important;border:1px solid rgba(255,255,255,.14)!important;white-space:nowrap;opacity:1!important}
+#ask_#ask_ .pfx button[aria-pressed="true"]{background:#fff!important;color:#070809!important;border-color:#fff!important}
+#ask_#ask_>button{box-shadow:none!important}
 </style>
 </head>
 <body>
@@ -1136,7 +1139,7 @@ function askProfile(){
   const d=el('dialog',''),p=profile();d.id='ask_';let prefix=p.prefix;
   const seg=el('div','pfx'),field=el('input'),msg=el('p','muted',''),go=el('button','','Guardar'),no=el('button','ghost','Cancelar');go.type=no.type='button';
   const paint=()=>[...seg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===prefix)));
-  for(const [v,t] of [['Sr.','Sr.'],['Sra.','Sra.'],['','Sin prefijo']]){const b=el('button','',t);b.type='button';b.dataset.v=v;b.onclick=()=>{prefix=v;paint()};seg.append(b)}
+  for(const [v,t] of [['Sr.','Sr.'],['Sra.','Sra.'],['','Ninguno']]){const b=el('button','',t);b.type='button';b.dataset.v=v;b.onclick=()=>{prefix=v;paint()};seg.append(b)}
   field.value=p.name;field.maxLength=30;field.placeholder='Nombre o apellido';field.setAttribute('aria-label','Nombre o apellido');field.autocomplete='off';
   no.onclick=()=>d.close();d.onclose=()=>d.remove();
   go.onclick=async()=>{let name=field.value.trim();const typed=name.match(/^(sra?)\.?\s+(.+)$/i);if(typed){prefix=typed[1].length===3?'Sra.':'Sr.';name=typed[2]}
