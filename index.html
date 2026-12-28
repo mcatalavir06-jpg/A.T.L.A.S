@@ -2309,8 +2309,8 @@ function buildCoin(T,o){
   group.children.forEach(x=>x.position.z+=.027);
   return group;
 }
-function coinStage(T,canvas,size,locked){
-  const ren=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});ren.setSize(size,size,false);ren.toneMapping=T.NeutralToneMapping;ren.toneMappingExposure=locked?1:1.35;
+function coinStage(T,canvas,size,locked,keep=true){
+  const ren=new T.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:keep,powerPreference:'high-performance'});ren.setSize(size,size,false);ren.toneMapping=T.NeutralToneMapping;ren.toneMappingExposure=locked?1:1.35;
   const env=new T.Scene(),geo=new T.SphereGeometry(20,64,32),col=[],p=geo.attributes.position;
   for(let i=0;i<p.count;i++){const y=p.getY(i)/20,x=p.getX(i)/20,v=.1+.55*Math.max(0,y)+.12*Math.max(0,-x);col.push(v,v,v*1.02)}
   geo.setAttribute('color',new T.Float32BufferAttribute(col,3));env.add(new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
@@ -2396,14 +2396,14 @@ const EASE_OUT='cubic-bezier(.16,1,.3,1)';
 // un solo lienzo 3D y las últimas monedas ya fabricadas: crear esto es lo que daba tirones
 let gl=null;const coins=new Map();
 function medalGL(T,size){
-  if(!gl){const cv=el('canvas');gl={...coinStage(T,cv,size,false),cv,size};gl.light=gl.scene.children.find(o=>o.isDirectionalLight)}
+  if(!gl){const cv=el('canvas');gl={...coinStage(T,cv,size,false,false),cv,size};gl.light=gl.scene.children.find(o=>o.isDirectionalLight)}
   if(gl.size!==size){gl.ren.setSize(size,size,false);gl.size=size}
   return gl;
 }
 function medalCoin(T,x,s){
   const engraving=medalBack(s),id=[x.id,!s.date,...engraving].join('|');
   let c=coins.get(id);if(c){coins.delete(id);coins.set(id,c);return c}
-  c=buildCoin(T,{id:x.id,accent:x.accent,locked:!s.date,light:true,rings:100,engraving});coins.set(id,c);
+  c=buildCoin(T,{id:x.id,accent:x.accent,locked:!s.date,light:true,rings:72,engraving});coins.set(id,c);
   if(coins.size>4){const [old,o]=coins.entries().next().value;coins.delete(old);o.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();for(const k of ['map','normalMap','roughnessMap'])m.material[k]?.dispose();m.material.dispose()})}
   return c;
 }
@@ -2434,7 +2434,7 @@ function openMedal(x,s,from){
     if(from&&!still){const a=from.getBoundingClientRect(),b=stage.getBoundingClientRect();if(a.width&&b.width)stage.animate([{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width})`},{transform:'none'}],{duration:560,easing:EASE_OUT,composite:'add'})}
     later(reveal,still?0:140);
   }
-  if(first){const k=Math.min(1.5,devicePixelRatio||1);fx.width=innerWidth*k;fx.height=innerHeight*k;fx.getContext('2d').scale(k,k)}
+  if(first){const k=1;fx.width=innerWidth*k;fx.height=innerHeight*k;fx.getContext('2d').scale(k,k)}
   // destello, onda y una lluvia de puntos del color del logro
   const celebrate=()=>{
     d.classList.add('hit');reveal();
@@ -2447,17 +2447,19 @@ function openMedal(x,s,from){
   };
   // se fabrica cuando no hay nada moviéndose en pantalla
   loadThree().then(T=>coinFont().then(()=>new Promise(r=>setTimeout(()=>r(T),first?300:still?60:640)))).then(T=>{
-    if(!alive)return;const size=Math.round(stage.offsetWidth*Math.min(2,devicePixelRatio||1));
+    if(!alive)return;const size=Math.round(stage.offsetWidth*Math.min(1.7,devicePixelRatio||1));
     const {ren,scene,cam,cv,light}=medalGL(T,size),base=s.date?1.35:1;
     coin=medalCoin(T,x,s);scene.add(coin);cv.className='';stage.append(cv);
     const rest={x:-.06,y:.1},DUR=2100;
-    let rx=rest.x,ry=rest.y,vy=0,grab=null,entry=first,t=0,prev=null,hit=false,idle=0;
+    let rx=rest.x,ry=rest.y,vy=0,grab=null,entry=first,t=0,prev=null,hit=false,idle=0,slow=0,count=0;
     const clamp=v=>Math.max(0,Math.min(1,v));
     const settle=()=>{entry=false;coin.scale.setScalar(1);coin.position.y=0;ren.toneMappingExposure=base};
     settle();entry=first;light.position.set(-3,3.2,2);coin.rotation.set(rest.x,rest.y,0);
     const loop=now=>{raf=0;if(!alive)return;
       // el tiempo avanza como mucho dos fotogramas: si el móvil se atasca, la moneda no salta
-      const dt=prev==null?16.7:Math.min(34,Math.max(0,now-prev)),f=dt/16.7;prev=now;t+=dt;
+      const dt=prev==null?16.7:Math.min(34,Math.max(0,now-prev)),f=dt/16.7;
+      if(prev!=null){slow+=now-prev;if(++count===24){if(slow/count>21&&gl.size>size*.6){gl.size=Math.round(gl.size*.8);ren.setSize(gl.size,gl.size,false)}slow=count=0}}
+      prev=now;t+=dt;
       if(entry){
         // llega desde lejos girando, frena, se pasa un pelo y asienta
         const k=clamp(t/DUR),spin=1-Math.pow(1-k,4),grow=clamp(k/.62),b=1.55,sc=1+(b+1)*Math.pow(grow-1,3)+b*Math.pow(grow-1,2);
