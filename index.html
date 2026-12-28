@@ -2275,7 +2275,7 @@ function soften(a,N,r){const b=new Float32Array(N*N),c=new Float32Array(N*N),pas
 function buildCoin(T,o){
   const N=1024,R=512,mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},gray=v=>'rgb('+v+','+v+','+v+')',mm=(r,m)=>'rgb(0,'+(r*255|0)+','+(m*255|0)+')';
   const off=o.locked,base=off?'#73767f':'#ece8e1',ink=off?'#a2a6b0':'#807d79';
-  const group=new T.Group(),rings=o.rings,segs=o.light?512:1536,per=segs/128;
+  const group=new T.Group(),rings=o.rings,segs=o.light?768:1536,per=segs/128;
   const tex=(cv,srgb)=>{const t=new T.CanvasTexture(cv);if(srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t};
   function face(sym,engraving,mirrored){
     const H=mk(),C=mk(),M=mk(),h=H.getContext('2d'),c=C.getContext('2d'),m=M.getContext('2d');
@@ -2407,7 +2407,7 @@ function medalGL(T,size){
 function medalCoin(T,x,s){
   const engraving=medalBack(s),id=[x.id,!s.date,...engraving].join('|');
   let c=coins.get(id);if(c){coins.delete(id);coins.set(id,c);return c}
-  c=buildCoin(T,{id:x.id,accent:x.accent,locked:!s.date,light:true,rings:72,engraving});coins.set(id,c);
+  c=buildCoin(T,{id:x.id,accent:x.accent,locked:!s.date,light:true,rings:130,engraving});coins.set(id,c);
   if(coins.size>4){const [old,o]=coins.entries().next().value;coins.delete(old);o.traverse(m=>{if(!m.isMesh)return;m.geometry.dispose();for(const k of ['map','normalMap','roughnessMap'])m.material[k]?.dispose();m.material.dispose()})}
   return c;
 }
@@ -2451,18 +2451,17 @@ function openMedal(x,s,from){
   };
   // se fabrica cuando no hay nada moviéndose en pantalla
   loadThree().then(T=>coinFont().then(()=>new Promise(r=>setTimeout(()=>r(T),first?300:still?60:640)))).then(T=>{
-    if(!alive)return;const size=Math.round(stage.offsetWidth*Math.min(1.7,devicePixelRatio||1));
+    if(!alive)return;const size=Math.round(stage.offsetWidth*Math.min(2.6,devicePixelRatio||1));
     const {ren,scene,cam,cv,light}=medalGL(T,size),base=s.date?1.35:1;
     coin=medalCoin(T,x,s);scene.add(coin);cv.className='';stage.append(cv);
     const rest={x:-.06,y:.1},DUR=2100;
-    let rx=rest.x,ry=rest.y,vy=0,grab=null,entry=first,t=0,prev=null,hit=false,idle=0,slow=0,count=0;
+    let rx=rest.x,ry=rest.y,vy=0,grab=null,entry=first,t=0,prev=null,hit=false,idle=0;
     const clamp=v=>Math.max(0,Math.min(1,v));
     const settle=()=>{entry=false;coin.scale.setScalar(1);coin.position.y=0;ren.toneMappingExposure=base};
     settle();entry=first;light.position.set(-3,3.2,2);coin.rotation.set(rest.x,rest.y,0);
     const loop=now=>{raf=0;if(!alive)return;
       // el tiempo avanza como mucho dos fotogramas: si el móvil se atasca, la moneda no salta
       const dt=prev==null?16.7:Math.min(34,Math.max(0,now-prev)),f=dt/16.7;
-      if(prev!=null){slow+=now-prev;if(++count===24){if(slow/count>21&&gl.size>size*.6){gl.size=Math.round(gl.size*.8);ren.setSize(gl.size,gl.size,false)}slow=count=0}}
       prev=now;t+=dt;
       if(entry){
         // llega desde lejos girando, frena, se pasa un pelo y asienta
