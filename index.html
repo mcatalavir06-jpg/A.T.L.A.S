@@ -2240,12 +2240,13 @@ const SYM={
   summit(g){g.beginPath();g.moveTo(-255,205);g.lineTo(-20,-95);g.lineTo(55,0);g.lineTo(110,-55);g.lineTo(255,205);g.closePath();g.fill();g.lineWidth=28;g.beginPath();g.moveTo(-20,-90);g.lineTo(-20,-260);g.stroke();g.beginPath();g.moveTo(-6,-262);g.lineTo(130,-222);g.lineTo(-6,-176);g.closePath();g.fill()}
 };
 function figure(g,t){g.textAlign='center';g.textBaseline='middle';g.font='800 270px AtlasCoin,sans-serif';g.letterSpacing='-8px';g.fillText(t,-4,-34);g.font='800 88px AtlasCoin,sans-serif';g.letterSpacing='18px';g.fillText('EUR',9,150);g.letterSpacing='0px'}
-// reverso: el globo de Atlas, el nombre arriba y la fecha abajo, en arco como en una moneda
-function reverse(g,date){
-  g.lineWidth=20;for(const [a,b] of [[128,128],[58,128],[128,50]]){g.beginPath();g.ellipse(0,0,a,b,0,0,7);g.stroke()}g.beginPath();g.moveTo(-128,0);g.lineTo(128,0);g.moveTo(0,-128);g.lineTo(0,128);g.stroke();
-  const arc=(text,size,sp,r,top)=>{g.font='800 '+size+'px AtlasCoin,sans-serif';g.textAlign='center';g.textBaseline='middle';const w=[...text].map(c=>g.measureText(c).width+sp),total=w.reduce((t,x)=>t+x,0);let ang=top?-Math.PI/2-total/r/2:Math.PI/2+total/r/2;
-    [...text].forEach((c,i)=>{const step=w[i]/r,a=top?ang+step/2:ang-step/2;g.save();g.translate(Math.cos(a)*r,Math.sin(a)*r);g.rotate(a+(top?Math.PI/2:-Math.PI/2));g.fillText(c,0,0);g.restore();ang+=top?step:-step})};
-  arc('A.T.L.A.S.',96,14,262,true);arc(date,74,8,262,false);
+// reverso: solo texto centrado, como en los premios de Actividad
+function reverse(g,lines){
+  g.textAlign='center';g.textBaseline='middle';
+  const line=(t,y,size,sp,max)=>{g.letterSpacing=sp+'px';g.font='800 '+size+'px AtlasCoin,sans-serif';const w=g.measureText(t).width;if(w>max)g.font='800 '+size*max/w+'px AtlasCoin,sans-serif';g.fillText(t,sp/2,y)};
+  const [top,...rest]=lines,n=rest.length,y0=-((n-1)*84)/2-46;
+  line(top,y0-100,56,7,500);rest.forEach((t,i)=>line(t,y0+i*90,74,3,580));
+  line('A.T.L.A.S.',200,48,12,440);g.letterSpacing='0px';
 }
 // desenfoque propio: Safari no admite filtros en el lienzo
 function soften(a,N,r){const b=new Float32Array(N*N),c=new Float32Array(N*N),pass=(s,d,step,line)=>{for(let y=0;y<N;y++){let sum=0;const at=x=>s[y*line+Math.min(N-1,Math.max(0,x))*step];for(let x=-r;x<=r;x++)sum+=at(x);for(let x=0;x<N;x++){d[y*line+x*step]=sum/(2*r+1);sum+=at(x+r+1)-at(x-r)}}};pass(a,b,1,N);pass(b,c,N,1);return c}
@@ -2263,9 +2264,9 @@ function buildCoin(T,o){
     if(sym){l.scale(1.02,1.02);SYM[sym](l)}else reverse(l,engraving);
     // como en una ficha acuñada: relleno liso y mate, con el filo que recoge la luz
     const solid=col=>{const x=mk(),g=x.getContext('2d');g.drawImage(L,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,N,N);return x};
-    c.drawImage(solid(off?'#3a3d45':'#8f887e'),3,4);c.drawImage(solid(off?'#d3d7e0':'#ffffff'),-3,-4);c.drawImage(solid(off?'#9ca1ac':'#7b756d'),0,0);m.drawImage(solid(mm(.5,.85)),0,0);
+    const bv=sym?1:.4;c.drawImage(solid(off?'#3a3d45':'#8f887e'),3*bv,4*bv);c.drawImage(solid(off?'#d3d7e0':'#ffffff'),-3*bv,-4*bv);c.drawImage(solid(off?'#9ca1ac':sym?'#7b756d':'#3b3631'),0,0);m.drawImage(solid(mm(.5,.85)),0,0);
     const read=cv=>{const d=cv.getContext('2d').getImageData(0,0,N,N).data,a=new Float32Array(N*N);for(let i=0;i<N*N;i++)a[i]=d[i*4]/255*d[i*4+3]/255;return a};
-    const height=soften(read(H),N,2),relief=soften(soften(read(L),N,3),N,2);
+    const height=soften(read(H),N,2),relief=soften(soften(read(L),N,3),N,2);if(!sym)for(let i=0;i<relief.length;i++)relief[i]*=.35;
     // el símbolo se esculpe con un mapa de normales: bordes nítidos sin depender de la malla
     const NM=mk(),nm=NM.getContext('2d'),img=nm.createImageData(N,N),q=img.data;
     for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,dx=(relief[i+(x<N-1?1:0)]-relief[i-(x>0?1:0)])*7,dy=(relief[i+(y<N-1?N:0)]-relief[i-(y>0?N:0)])*7,len=Math.hypot(dx,dy,1),p=i*4;
@@ -2273,20 +2274,20 @@ function buildCoin(T,o){
     nm.putImageData(img,0,0);
     const pos=[],uv=[],idx=[];
     for(let i=0;i<=rings;i++)for(let j=0;j<=segs;j++){const ang=j/segs*2*Math.PI,k=i/rings,sm=Math.min(1,Math.max(0,(k-.95)/.012)),notch=((mirrored?(segs*1.5-j)%segs:j)%per<per/2?0:1)*sm,rr=k*(1-.022*notch),x=rr*Math.cos(ang),y=rr*Math.sin(ang),edge=Math.max(0,(k-.985)/.015);
-      const z=height[(((1-y*.998)*511.5)|0)*N+(((x*.998+1)*511.5)|0)]*.085*(1-edge)-edge*edge*.02-notch*.022;pos.push(x,y,z);uv.push((x+1)/2,(y+1)/2)}
+      const z=height[(((1-y*.998)*511.5)|0)*N+(((x*.998+1)*511.5)|0)]*.042*(1-edge)-edge*edge*.02-notch*.022;pos.push(x,y,z);uv.push((x+1)/2,(y+1)/2)}
     const W=segs+1;for(let i=0;i<rings;i++)for(let j=0;j<segs;j++){const p=i*W+j;idx.push(p,p+W,p+W+1,p,p+W+1,p+1)}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
     return new T.Mesh(geo,new T.MeshStandardMaterial({map:tex(C,true),normalMap:tex(NM),roughnessMap:tex(M),metalnessMap:tex(M),roughness:1,metalness:1}));
   }
   group.add(face(o.id));
-  if(o.engraving!=null){const back=face(null,o.engraving,true);back.rotation.y=Math.PI;back.position.z=-.085;group.add(back)}
+  if(o.engraving!=null){const back=face(null,o.engraving,true);back.rotation.y=Math.PI;back.position.z=-.05;group.add(back)}
   const side=(z0,z1,teeth,r,col,rough)=>{const p=[],ix=[];for(let j=0;j<=segs;j++){const a=j/segs*2*Math.PI,rr=r+(teeth?(j%per<per/2?0:-.022):0);p.push(rr*Math.cos(a),rr*Math.sin(a),z0,rr*Math.cos(a),rr*Math.sin(a),z1)}
     for(let j=0;j<segs;j++){const q=j*2;ix.push(q,q+1,q+3,q,q+3,q+2)}let s=new T.BufferGeometry();s.setAttribute('position',new T.Float32BufferAttribute(p,3));s.setIndex(ix);s=s.toNonIndexed();s.computeVertexNormals();
     group.add(new T.Mesh(s,new T.MeshStandardMaterial({color:col,metalness:1,roughness:rough,side:T.DoubleSide})))};
-  side(-.015,-.031,1,1,base,.3);side(-.031,-.056,0,1.005,off?'#3a3d44':o.accent,.3);side(-.056,-.072,1,1,base,.3);
-  const core=new T.Mesh(new T.CylinderGeometry(.977,.977,.045,192,1,true),new T.MeshStandardMaterial({color:off?'#3a3d44':'#bdb9b2',metalness:1,roughness:.35,side:T.DoubleSide}));
-  core.rotation.x=Math.PI/2;core.position.z=-.043;group.add(core);
-  group.children.forEach(x=>x.position.z+=.043);
+  side(-.015,-.022,1,1,base,.3);side(-.022,-.031,0,1.004,off?'#3a3d44':o.accent,.3);side(-.031,-.038,1,1,base,.3);
+  const core=new T.Mesh(new T.CylinderGeometry(.977,.977,.016,192,1,true),new T.MeshStandardMaterial({color:off?'#3a3d44':'#bdb9b2',metalness:1,roughness:.35,side:T.DoubleSide}));
+  core.rotation.x=Math.PI/2;core.position.z=-.027;group.add(core);
+  group.children.forEach(x=>x.position.z+=.027);
   return group;
 }
 function coinStage(T,canvas,size,locked){
@@ -2354,6 +2355,12 @@ function openMedals(){
   close.onclick=()=>d.close();d.onclose=()=>d.remove();d.append(head,body);document.body.append(d);d.showModal();close.blur();
 }
 let three=null;
+// texto del reverso: a quién y cuándo
+function medalBack(s){
+  if(!s.date)return [tr(['ESTADO','STATUS']),tr(['PENDIENTE','PENDING'])];
+  const who=profileName(),d=new Date(s.date+'T12:00:00'),up=t=>t.toLocaleUpperCase(LOC);
+  return [tr(who?['GANADO POR','EARNED BY']:['CONSEGUIDO EL','EARNED ON']),...(who?[up(who)]:[]),up(d.toLocaleDateString(LOC,{day:'numeric',month:'long'})),String(d.getFullYear())];
+}
 const EASE_OUT='cubic-bezier(.16,1,.3,1)';
 function openMedal(x,s,from){
   const seen=seenMedals(),first=!!s.date&&!seen.includes(x.id)&&!still;
@@ -2396,7 +2403,7 @@ function openMedal(x,s,from){
   loadThree().then(T=>coinFont().then(()=>new Promise(r=>setTimeout(()=>r(T),first?120:420)))).then(T=>{
     if(!alive)return;const size=Math.round(stage.offsetWidth*Math.min(2,devicePixelRatio||1));
     stageGL=coinStage(T,cv,size,!s.date);const {ren,scene,cam}=stageGL,light=scene.children.find(o=>o.isDirectionalLight),base=ren.toneMappingExposure;
-    const coin=buildCoin(T,{id:x.id,accent:x.accent,locked:!s.date,light:true,rings:170,engraving:s.date?day(s.date):tr(['PENDIENTE','PENDING'])});scene.add(coin);
+    const coin=buildCoin(T,{id:x.id,accent:x.accent,locked:!s.date,light:true,rings:170,engraving:medalBack(s)});scene.add(coin);
     const rest={x:-.06,y:.1},DUR=2100;
     let rx=rest.x,ry=rest.y,vy=0,grab=null,entry=first,t0=null,hit=false,idleAt=null;
     const clamp=v=>Math.max(0,Math.min(1,v));
