@@ -1,0 +1,49 @@
+name: Precios y publicación
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '37 21 * * 1-5'   # tras el cierre de Wall Street
+    - cron: '17 6 * * 2-6'    # repaso por la mañana
+  workflow_dispatch:
+concurrency:
+  group: pages
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Actualizar cotizaciones
+        run: python3 -I scripts/quotes.py
+        continue-on-error: true
+      - name: Guardar las cotizaciones
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add q 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "Precios del día" && git push)
+      - name: Preparar la web
+        run: |
+          mkdir site
+          cp -r index.html sw.js manifest.webmanifest icon-*.png site/
+          [ -d q ] && cp -r q site/ || true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

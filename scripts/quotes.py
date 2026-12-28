@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Descarga las cotizaciones de TODO el catálogo de index.html (así no revela qué tiene nadie).
+Escribe q/<símbolo>.json con precios en euros. Si un valor falla, se conserva el fichero anterior."""
+import datetime, json, pathlib, re, sys, time, urllib.parse, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / 'q'
+
+
+def chart(symbol, rng, interval):
+    url = ('https://query1.finance.yahoo.com/v8/finance/chart/%s?range=%s&interval=%s'
+           % (urllib.parse.quote(symbol), rng, interval))
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return json.load(r)['chart']['result'][0]
+        except Exception:
+            if attempt == 2:
+                raise
+            time.sleep(3 * (attempt + 1))
+
+
+def bars(result):
+    """(fecha local de la bolsa, cierre), solo de sesiones terminadas"""
+    meta, offset = result['meta'], result['meta'].get('gmtoffset', 0)
+    day = lambda t: datetime.datetime.fromtimestamp(t + offset, datetime.timezone.utc).date().isoformat()
+    out = {day(t): c for t, c in zip(result.get('timestamp', []), result['indicators']['quote'][0]['close']) if c}
+    regular = meta.get('currentTradingPeriod', {}).get('regular', {})
+    if regular and time.time() < regular.get('end', 0):
+        out.pop(day(regular['start']), None)
+    return out
+
+
+rates = {}
+
+
+def rate(currency):
+    """unidades de la divisa por 1 euro, por fecha"""
+    if currency not in rates:
+        rates[currency] = sorted(bars(chart('EUR%s=X' % currency, '1y', '1d')).items())
+    return rates[currency]
+
+
+def rate_on(currency, date):
+    last = None
+    for d, v in rate(currency):
+        if d > date:
+            break
+        last = v
+    return last or rate(currency)[0][1]
+
+
+def quote(symbol):
+    result = chart(symbol, '1y', '1d')
+    currency, scale = result['meta']['currency'], 1.0
+    if currency in ('GBp', 'GBX'):
+        currency, scale = 'GBP', 0.01
+    closes = {d: v * scale for d, v in bars(result).items()}
+    if not closes:
+        raise ValueError('sin datos')
+    euros = {d: round(v if currency == 'EUR' else v / rate_on(currency, d), 4) for d, v in sorted(closes.items())}
+    date = max(euros)
+    out = {'date': date, 'price': euros[date], 'hist': euros}
+    if currency == 'USD':
+        out['usd'] = round(closes[date], 4)
+        out['fx'] = round(rate_on('USD', date), 4)
+        out['usdHist'] = {d: round(v, 4) for d, v in sorted(closes.items())}
+        intra = chart(symbol, '1d', '5m')
+        points = [(t, c) for t, c in zip(intra.get('timestamp', []), intra['indicators']['quote'][0]['close']) if c]
+        if points:
+            out['day'] = {
+                't': [datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ') for t, _ in points],
+                'v': [round(c, 4) for _, c in points],
+                'prev': round(intra['meta'].get('chartPreviousClose', points[0][1]), 4),
+            }
+    return out
+
+
+def symbols():
+    page = (ROOT / 'index.html').read_text(encoding='utf-8')
+    block = re.search(r'const CAT=\[(.*?)\];', page, re.S).group(1)
+    found = re.findall(r'\["[^"]+","[^"]+","([A-Za-z0-9.^=-]+)","(?:us|eu)"', block)
+    return sorted(set(found))
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    wanted, failed = symbols(), []
+    for symbol in wanted:
+        try:
+            (OUT / (symbol + '.json')).write_text(json.dumps(quote(symbol), separators=(',', ':')), encoding='utf-8')
+        except Exception as error:
+            failed.append('%s (%s)' % (symbol, type(error).__name__))
+        time.sleep(0.3)
+    print('%d símbolos, %d fallos: %s' % (len(wanted), len(failed), ', '.join(failed)))
+    sys.exit(1 if not wanted or len(failed) > len(wanted) / 2 else 0)
+
+
+if __name__ == '__main__':
+    main()
