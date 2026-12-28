@@ -1714,7 +1714,6 @@ function renderSettings(){
   const row=(name,value,go)=>{const b=el('button','set-row');b.type='button';b.append(el('span','',name),el('b','',value+' ›'));b.onclick=go;return b};
   const m=today().slice(0,7),next=new Date(+m.slice(0,4),+m.slice(5,7),1);
   u.rows.replaceChildren(
-    row(TT('Tu meta'),goal?money(goal.target):TT('Sin fijar'),openGoal),
     row(TT('Tu plan'),planStart?.start?TT('Desde el ')+day(planStart.start):TT('Sin empezar'),()=>$('tabC').click()),
     row(TT('Cómo llamarte'),profileName()||TT('Sin nombre'),askProfile),
     row(TT('PIN de acceso'),stored('ajustes/pin')?TT('Activado'):TT('Desactivado'),pinSettings),
