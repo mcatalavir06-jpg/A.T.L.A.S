@@ -914,6 +914,10 @@ html,*{scrollbar-width:none!important;-ms-overflow-style:none}
 body{padding-top:env(safe-area-inset-top,0px)}
 /* barra más abajo y con el mismo margen abajo que a los lados, para seguir la curva de la pantalla */
 nav.glass{bottom:max(8px,calc(env(safe-area-inset-bottom,0px) - 14px))!important;width:min(360px,calc(100vw - 40px))!important}
+/* tratamiento */
+.pfx{display:flex;gap:6px}#ask_ .pfx button{flex:1;background:#070809;color:#fff;border:1px solid rgba(255,255,255,.14)}#ask_ .pfx button[aria-pressed="true"]{background:#fff;color:#070809;border-color:#fff}
+/* en la app instalada del iPhone ya queda un margen debajo: la barra va pegada al borde útil */
+.ios nav.glass{bottom:2px!important}
 </style>
 </head>
 <body>
@@ -1120,12 +1124,26 @@ function readBackup(text){
   if(b.meta&&isNum(b.meta.target))out.push(['ajustes/meta',pickFields(b.meta,{target:isNum,monthly:isNum})]);
   if(b.plan&&isDate(b.plan.start))out.push(['ajustes/plan',pickFields(b.plan,{start:isDate,v0:isNum})]);
   if([250,500,1000].includes(b.nivel))out.push(['ajustes/general',{start:b.nivel}]);
-  if(typeof b.nombre==='string')out.push(['ajustes/perfil',{name:b.nombre.slice(0,40)}]);
+  if(typeof b.nombre==='string')out.push(['ajustes/perfil',{prefix:['Sr.','Sra.'].includes(b.trato)?b.trato:'',name:b.nombre.slice(0,40)}]);
   if(b['informe']&&isReport(b['informe']))out.push(['informes/'+b['informe'].date.slice(0,7),b['informe']]);
   if(!out.length)throw new Error('La copia no contiene datos.');
   return out;
 }
-const profileName=()=>String(stored('ajustes/perfil')?.name||'').slice(0,40);
+const profile=()=>{const p=stored('ajustes/perfil')||{};return {prefix:['Sr.','Sra.'].includes(p.prefix)?p.prefix:'',name:String(p.name||'').slice(0,40)}};
+const profileName=()=>{const p=profile();return [p.name?p.prefix:'',p.name].filter(Boolean).join(' ')};
+// cómo quiere que le llamen: tratamiento y nombre o apellido
+function askProfile(){
+  const d=el('dialog',''),p=profile();d.id='ask_';let prefix=p.prefix;
+  const seg=el('div','pfx'),field=el('input'),msg=el('p','muted',''),go=el('button','','Guardar'),no=el('button','ghost','Cancelar');go.type=no.type='button';
+  const paint=()=>[...seg.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===prefix)));
+  for(const [v,t] of [['Sr.','Sr.'],['Sra.','Sra.'],['','Sin prefijo']]){const b=el('button','',t);b.type='button';b.dataset.v=v;b.onclick=()=>{prefix=v;paint()};seg.append(b)}
+  field.value=p.name;field.maxLength=30;field.placeholder='Nombre o apellido';field.setAttribute('aria-label','Nombre o apellido');field.autocomplete='off';
+  no.onclick=()=>d.close();d.onclose=()=>d.remove();
+  go.onclick=async()=>{let name=field.value.trim();const typed=name.match(/^(sra?)\.?\s+(.+)$/i);if(typed){prefix=typed[1].length===3?'Sra.':'Sr.';name=typed[2]}
+    try{await store.doc('ajustes/perfil').set({prefix,name});$('hello').textContent=TITLES[current]||greeting();renderSettings();d.close()}catch(e){msg.textContent='No se pudo guardar.'}};
+  field.onkeydown=e=>{if(e.key==='Enter')go.click()};
+  paint();d.append(el('h2','','Cómo llamarte'),seg,field,msg,go,no);document.body.append(d);d.showModal();
+}
 const greeting=()=>profileName()?'Bienvenido de\nnuevo, '+profileName():'Bienvenido\nde nuevo';
 // ventana propia para escribir o pegar
 function askText(title,{value='',multi=false,ok='Guardar',hint=''},done){
@@ -1615,7 +1633,7 @@ function renderSettings(){
     box.replaceChildren(top,sel,info,rows,data);
     const copy=el('button','set-row'),area=el('textarea','set-backup'),msg=el('p','muted','');copy.type='button';copy.append(el('span','','Copia de seguridad'),el('b','','Copiar ›'));
     area.readOnly=true;area.hidden=true;area.rows=5;area.setAttribute('aria-label','Copia de tus datos');
-    copy.onclick=async()=>{const json=JSON.stringify({fecha:today(),compras:buys||[],ventas:sales,otros_activos:others,ordenes:orders,meta:goal,plan:planStart,nivel:START,nombre:profileName(),informe:report});
+    copy.onclick=async()=>{const json=JSON.stringify({fecha:today(),compras:buys||[],ventas:sales,otros_activos:others,ordenes:orders,meta:goal,plan:planStart,nivel:START,trato:profile().prefix,nombre:profile().name,informe:report});
       area.value=json;area.hidden=false;
       try{await navigator.clipboard.writeText(json);msg.textContent='Copiada. Pégala en tus notas o en un correo para guardarla.'}
       catch(e){area.focus();area.select();msg.textContent='Mantén pulsado el texto, elige «Seleccionar todo» y «Copiar».'}};
@@ -1641,7 +1659,7 @@ function renderSettings(){
   u.rows.replaceChildren(
     row('Tu meta',goal?money(goal.target):'Sin fijar',openGoal),
     row('Tu plan',planStart?.start?'Desde el '+day(planStart.start):'Sin empezar',()=>$('tabC').click()),
-    row('Cómo llamarte',profileName()||'Sin nombre',()=>askText('Cómo llamarte',{value:profileName()},async v=>{await store.doc('ajustes/perfil').set({name:v})})),
+    row('Cómo llamarte',profileName()||'Sin nombre',askProfile),
     row('PIN de acceso',stored('ajustes/pin')?'Activado':'Desactivado',pinSettings),
     row('Próximo informe',reportMonths.has(m)?next.toLocaleDateString('es-ES',{day:'numeric',month:'long'}):'Disponible',()=>$('tabF').click()));
 }
@@ -2496,6 +2514,7 @@ function interactions(){
   watch();
 }
 let watch=()=>{},current='A';
+if(navigator.standalone)document.documentElement.classList.add('ios');
 // primero el PIN y, al acertarlo, la animación de entrada completa
 if(stored('ajustes/pin'))pinPad('open',boot_);else boot_();
 
