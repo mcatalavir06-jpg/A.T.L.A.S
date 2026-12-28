@@ -1488,15 +1488,15 @@ function planStatus(box,month){
 function renderSim(){
   if(!goalUI)return;const u=goalUI;
   const put=(buys||[]).reduce((t,b)=>t+b.eur,0),now=(buys&&prices?positions().reduce((t,p)=>t+p.value,0):0)+others.reduce((t,a)=>t+net(a),0);
-  const real=rhythm()?.avg,m=simM??(real>0?Math.max(10,Math.round(real/10)*10):goal?.monthly||100),target=goal?.target||10000;
+  const real=rhythm()?.avg,m=simM??(real>0?Math.max(10,Math.round(real/10)*10):goal?.monthly||100),target=goal?.target;
   u.range.max=Math.max(1000,goal?.monthly||0,m);u.range.value=m;u.range.style.setProperty('--at',(m-10)/(u.range.max-10)*100+'%');
   u.val.textContent='';u.val.append(el('span','',simM==null&&real>0?'A tu ritmo, al mes':'Aportando al mes'),el('b','',money(m)));
-  const n=REFS.map(r=>months(Math.max(0,now),m,target,r[1]));
-  u.big_.textContent=n[1]==null?'Más de 100 años':n[1]===0?'Ya está':span(n[1]);
-  u.sub.textContent=(goal?'para tu meta':'para llegar a '+money(target)+' (un ejemplo; fija tu meta)')+', suponiendo un 4 % al año';
-  planChart(u.chart,Math.max(0,now),m,target,n);
+  const n=target?REFS.map(r=>months(Math.max(0,now),m,target,r[1])):null;
+  u.big_.textContent=!n?'Sin meta':n[1]==null?'Más de 100 años':n[1]===0?'Ya está':span(n[1]);
+  u.sub.textContent=n?'para tu meta, suponiendo un 4 % al año':'Fija tu meta para ver cuánto tardarías.';
+  if(n)planChart(u.chart,Math.max(0,now),m,target,n);else u.chart.replaceChildren();
   // camino de hitos
-  const marks=[START,1000,5000,10000,goal?.target].filter((v,i,a)=>v&&a.indexOf(v)===i&&(!goal||v<=goal.target)&&(i===0||v>START||v===goal?.target)).sort((a,b)=>a-b);
+  const marks=[START,1000,5000,goal?.target].filter((v,i,a)=>v&&a.indexOf(v)===i&&(!goal||v<=goal.target)&&(i===0||v>START||v===goal?.target)).sort((a,b)=>a-b);
   const path=el('ol','plan-path');let current=true;
   marks.forEach(v=>{const first=v===START,have=first?put:now,done=have>=v,li=el('li',done?'done':current?'now':'');
     const head=el('div','plan-line');head.append(el('b','',money(v).replace(',00','')+(goal&&v===goal.target?' · tu meta':first?' · arranque':'')),
