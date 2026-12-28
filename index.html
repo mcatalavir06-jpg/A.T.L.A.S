@@ -1111,8 +1111,8 @@ if(LANG==='en'){document.documentElement.lang='en';const w=document.createTreeWa
   for(const e of document.body.querySelectorAll('[aria-label],[placeholder]'))for(const at of ['aria-label','placeholder']){const v=e.getAttribute(at);if(v&&Object.hasOwn(EN,v))e.setAttribute(at,EN[v])}}
 const $=id=>document.getElementById(id);
 let HIDE=(()=>{try{return localStorage.getItem('atlas:discreto')==='1'}catch(e){return false}})();
-const money=n=>HIDE?(LANG==='en'?'€••••':'•••• €'):n.toLocaleString(LOC,{style:'currency',currency:'EUR'});
-const qty=n=>HIDE?'••••':n.toLocaleString(LOC,{maximumFractionDigits:8});
+const money=n=>HIDE?(LANG==='en'?'€••••':'•••• €'):n.toLocaleString(LOC,{useGrouping:true,style:'currency',currency:'EUR'});
+const qty=n=>HIDE?'••••':n.toLocaleString(LOC,{useGrouping:true,maximumFractionDigits:8});
 const day=s=>s.split('-').reverse().join('/');
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const num=s=>{s=String(s).replace(/[€\s]/g,'');if(LANG==='en'&&/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(s))s=s.replace(/,/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return s===''?NaN:Number(s)};
@@ -1507,7 +1507,7 @@ function rhythm(){
   const last=months_.slice(-6),avg=last.length>=3?last.reduce((t,k)=>t+net_(o=>o.date.startsWith(k)),0)/last.length:null;
   return {done:months_.length,used:last.length,avg,since:net_(o=>o.date>=s)}}
 const REFS=[[TT('Sin rentabilidad'),0,'#8b9098'],[TT('Al 4 % al año'),.04,'#2f7df6'],[TT('Al 7 % al año'),.07,'#30d158']];
-const short=v=>HIDE?'••':v>=1000?(v/1000).toLocaleString(LOC,{maximumFractionDigits:v<10000?1:0})+TT(' mil'):Math.round(v)+'';
+const short=v=>HIDE?'••':v>=1000?(v/1000).toLocaleString(LOC,{useGrouping:true,maximumFractionDigits:v<10000?1:0})+TT(' mil'):Math.round(v)+'';
 function goalOrb(){
   const cv=el('canvas','plan-orb'),S=230,N=1500,c=S/2,R=S*.4;cv.setAttribute('aria-hidden','true');
   const dots=Array.from({length:N},(_,i)=>{const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),a=i*2.399963;return {x:Math.cos(a)*r,y,z:Math.sin(a)*r,s:.8+Math.random()*.9}});
@@ -1706,7 +1706,7 @@ function askLock(){
 function renderSettings(){
   const box=$('settings');
   if(!setUI){
-    const top=el('div','set-top'),sel=liquid(LEVELS.map(([v,name])=>[v.toLocaleString(LOC)+' €',name]),Math.max(0,LEVELS.findIndex(l=>l[0]===START)),
+    const top=el('div','set-top'),sel=liquid(LEVELS.map(([v,name])=>[v.toLocaleString(LOC,{useGrouping:true})+' €',name]),Math.max(0,LEVELS.findIndex(l=>l[0]===START)),
       i=>{choice=LEVELS[i][0];renderSettings()},()=>false),info=el('div','set-info'),rows=el('div','set-rows'),data=el('div','set-data');
     box.replaceChildren(top,sel,info,rows,data);
     const copy=el('button','set-row set-copy'),area=el('textarea','set-backup'),msg=el('p','muted','');copy.type='button';copy.append(el('span','',TT('Copia de seguridad')),el('b','','›'));
@@ -2106,7 +2106,7 @@ const badge=name=>{const b=el('i','logo'),pic=PICS.find(x=>x[0].test(name)),c=ca
   else if(ico){if(WIDE.has(c?.[0]))b.classList.add('wide_');const NS='http://www.w3.org/2000/svg',v=document.createElementNS(NS,'svg'),q=document.createElementNS(NS,'path');v.setAttribute('viewBox','0 0 24 24');q.setAttribute('d',ico[3]);q.setAttribute('fill',ico[2]);v.append(q);b.classList.add('pic');b.style.background=ico[1];b.append(v)}
   else{b.textContent=plain(name).slice(0,1).toUpperCase();b.style.setProperty('--c',color(key(name)))}
   return b};
-const dollars=n=>n.toLocaleString(LOC,{minimumFractionDigits:2,maximumFractionDigits:2})+' $';
+const dollars=n=>n.toLocaleString(LOC,{useGrouping:true,minimumFractionDigits:2,maximumFractionDigits:2})+' $';
 const pair=(box,label,value,tone)=>{const l=el('div','line');l.append(el('span','muted',label),el('b',tone||'',value));box.append(l)};
 const tone=n=>n<-.005?'down':n>.005?'up':'';
 const openRows=new Set();
@@ -2153,11 +2153,11 @@ function renderCafe(val){
     const step=(sign,d,label)=>{const b=el('button','',sign);b.type='button';b.setAttribute('aria-label',label);b.onclick=()=>{cafe=Math.min(10,Math.max(.5,Math.round((cafe+d)*10)/10));try{localStorage.setItem('atlas:cafe',cafe)}catch(e){}render()};return b};
     const tag=el('span','');price.append(step('−',-.1,TT('Café más barato')),tag,step('+',.1,TT('Café más caro')));box.append(cv,n,price,rows);cup={cv,n,tag,rows,level:0,shown:0,raf:0}}
   const {paid,out,fees}=totals(),g=val+out-paid,count=val/cafe,frac=count%1;
-  const num1=x=>HIDE?'••':x.toLocaleString(LOC,{maximumFractionDigits:x>=100?0:1});
+  const num1=x=>HIDE?'••':x.toLocaleString(LOC,{useGrouping:true,maximumFractionDigits:x>=100?0:1});
   const unitName=x=>!HIDE&&Math.round(x*10)===10?TT('café'):TT('cafés');
   cup.level=HIDE?.6:count>0&&frac<.05?1:frac;
   cup.n.replaceChildren(el('b','',num1(count)),el('span','',unitName(count)));
-  cup.tag.textContent=cafe.toLocaleString(LOC,{style:'currency',currency:'EUR'})+TT(' la taza');
+  cup.tag.textContent=cafe.toLocaleString(LOC,{useGrouping:true,style:'currency',currency:'EUR'})+TT(' la taza');
   const line=(a,x,c)=>{const d=el('div','cafe-row');d.append(el('span','',a),el('b',c||'',num1(x)+' '+unitName(x)));return d};
   cup.rows.replaceChildren(line(g>=-.005?TT('Has ganado'):TT('Has perdido'),Math.abs(g)/cafe,g>=.005?'up':g<-.005?'down':''),
     ...(goal?.target?[line(TT('Para tu meta'),goal.target/cafe)]:[]),line(TT('Para el bróker'),fees/cafe));
@@ -2207,7 +2207,7 @@ function priceChart(box,own,k){
     else if(days===1||days===5)pts=all.slice(-days-1);
     else if(days&&last){const from=Date.parse(last[0])-days*864e5;const i=all.findIndex(x=>Date.parse(x[0])>=from);pts=all.slice(Math.max(0,i))}
     const head=el('div','phead2'),val=el('b',''),chg=el('small','');head.append(val,chg);
-    const base=day1?day1.prev:pts[0]?.[1],show=p=>{const d=p[1]-base;val.textContent=fmt(p[1]);const r=p[1]/base;chg.textContent=(r>=11?'↗ ×'+Math.round(r).toLocaleString(LOC):(d>=0?'↗ ':'↘ ')+Math.abs(d/base*100).toFixed(day1?2:1).replace('.',DEC)+' %')+(p===pts.at(-1)?(day1?' · '+day(p[0].slice(0,10)):''):' · '+label(p[0]));chg.className=d>=0?'up':'down'};
+    const base=day1?day1.prev:pts[0]?.[1],show=p=>{const d=p[1]-base;val.textContent=fmt(p[1]);const r=p[1]/base;chg.textContent=(r>=11?'↗ ×'+Math.round(r).toLocaleString(LOC,{useGrouping:true}):(d>=0?'↗ ':'↘ ')+Math.abs(d/base*100).toFixed(day1?2:1).replace('.',DEC)+' %')+(p===pts.at(-1)?(day1?' · '+day(p[0].slice(0,10)):''):' · '+label(p[0]));chg.className=d>=0?'up':'down'};
     if(pts.length>1){
       const W=320,H=170,T=8,B=8,t=d=>Date.parse(d),vs=pts.map(p=>p[1]),lo=Math.min(...vs),hi=Math.max(...vs),span=hi-lo||hi*.1,mag=Math.pow(10,Math.floor(Math.log10(span/2))),step=[1,2,5,10].map(m=>m*mag).find(v=>v>=span/3);
       // escala con números redondos; desde cero cuando el recorrido es enorme
@@ -2216,7 +2216,7 @@ function priceChart(box,own,k){
       if(log)for(let e=floor;e<=ceil;e++)ticks.push(Math.pow(10,e));else for(let v=floor;v<=ceil+step/2;v+=step)ticks.push(v);
       const x=d=>(t(d)-t(pts[0][0]))/(t(pts.at(-1)[0])-t(pts[0][0])||1)*(W-52)+4,y=v=>H-B-(f(v)-floor)/(ceil-floor||1)*(H-T-B);
       const years=(t(pts.at(-1)[0])-t(pts[0][0]))/864e5/365,when=d=>new Date(d+'T12:00').toLocaleDateString(LOC,years>2?{year:'numeric'}:years>.3?{month:'short',year:'2-digit'}:{day:'numeric',month:'short'});
-      const tick=v=>v.toLocaleString(LOC,{maximumFractionDigits:v<1||(!log&&step<1)?2:0})+(hist?' $':' €');
+      const tick=v=>v.toLocaleString(LOC,{useGrouping:true,maximumFractionDigits:v<1||(!log&&step<1)?2:0})+(hist?' $':' €');
       const line='M'+pts.map(p=>x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('L'),col=pts.at(-1)[1]>=base?'var(--up)':'var(--down)';
       const g=el('div','');
       g.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${TT('Evolución del precio por participación')}">
@@ -2445,7 +2445,7 @@ function renderChart(){
   for(const p of pts.slice(1))paid+='H'+x(p.date)+'V'+y(p.paid);
   const value='M'+pts.map(p=>x(p.date).toFixed(1)+' '+y(p.value).toFixed(1)).join('L');
   const col=last.value<last.paid-.005?'var(--down)':'var(--up)';
-  const tick=v=>HIDE?'••':v.toLocaleString(LOC,{maximumFractionDigits:step<1?2:step%1?1:0})+' €';
+  const tick=v=>HIDE?'••':v.toLocaleString(LOC,{useGrouping:true,maximumFractionDigits:step<1?2:step%1?1:0})+' €';
   const when=ms=>new Date(ms).toLocaleDateString(LOC,t1-t0>300*864e5?{month:'short',year:'2-digit'}:{day:'numeric',month:'short'});
   const marks=t1-t0<3*864e5?[0,1]:[0,1/3,2/3,1];
   box.classList.add('pchart');
