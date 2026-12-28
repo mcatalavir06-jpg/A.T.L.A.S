@@ -1182,7 +1182,6 @@ function pinSettings(){
 // pide el PIN al abrir y al volver tras más de un minuto fuera
 let hiddenAt=0;
 document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt&&Date.now()-hiddenAt>6e4&&stored('ajustes/pin'))pinPad('open')});
-if(stored('ajustes/pin'))setTimeout(()=>pinPad('open'));
 const colors=new Map(),color=k=>{if(!colors.has(k))colors.set(k,'var(--s'+(colors.size%4+1)+')');return colors.get(k)};
 $('hello').textContent=greeting();
 $('open').onclick=()=>openTrade('buy');$('close').onclick=()=>$('sheet').close();
@@ -2497,7 +2496,8 @@ function interactions(){
   watch();
 }
 let watch=()=>{},current='A';
-boot_();
+// primero el PIN y, al acertarlo, la animación de entrada completa
+if(stored('ajustes/pin'))pinPad('open',boot_);else boot_();
 
 const fail=t=>{$('totalNote').textContent=t;$('status').textContent='Sin conexión';$('status').classList.remove('on')};
 const timer=setTimeout(()=>fail('No se han podido cargar los datos. Vuelve a abrir la app.'),10000);
