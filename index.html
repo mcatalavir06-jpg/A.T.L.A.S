@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
@@ -938,6 +938,8 @@ button{touch-action:manipulation}
 #sheet .seg button[aria-pressed="true"]{background:transparent!important;color:#111}
 #tradeHint[hidden]{display:none!important}
 #all:not([hidden]){animation:allIn .3s ease}@keyframes allIn{from{opacity:0}}
+/* es una app: se desplaza, pero no se amplía ni se aleja */
+html,body{touch-action:pan-x pan-y}
 </style>
 </head>
 <body>
@@ -2558,6 +2560,10 @@ function interactions(){
 }
 let watch=()=>{},current='A';
 if(navigator.standalone)document.documentElement.classList.add('ios');
+// el iPhone ignora parte de lo anterior: también se cancela el gesto de pellizcar
+for(const t of ['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 // primero el PIN y, al acertarlo, la animación de entrada completa
 if(stored('ajustes/pin'))pinPad('open',boot_);else boot_();
 
