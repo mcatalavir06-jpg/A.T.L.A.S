@@ -929,6 +929,15 @@ button{touch-action:manipulation}
 *{-webkit-tap-highlight-color:transparent}
 .xbtn:focus,.xbtn:focus-visible,#close:focus,#close:focus-visible{outline:none!important;box-shadow:none!important}
 @media (hover:none){button:focus,button:focus-visible,[tabindex]:focus,[tabindex]:focus-visible,summary:focus{outline:none!important}}
+/* selectores con pastilla que se desliza */
+#sheet .seg{position:relative}
+#sheet .seg::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 12px)/2);border-radius:999px;background:#fff;transition:transform .32s cubic-bezier(.32,.72,0,1)}
+#sheet .seg:has(button:last-child[aria-pressed="true"])::before{transform:translateX(calc(100% + 4px))}
+#sheet .seg[hidden]{display:none}
+#sheet .seg button{position:relative;z-index:1;transition:color .24s ease}
+#sheet .seg button[aria-pressed="true"]{background:transparent!important;color:#111}
+#tradeHint[hidden]{display:none!important}
+#all:not([hidden]){animation:allIn .3s ease}@keyframes allIn{from{opacity:0}}
 </style>
 </head>
 <body>
@@ -1880,7 +1889,14 @@ function pickOpen(){const box=$('pickList');if(!box.hidden)return;box.hidden=fal
 $('pickBtn').onclick=()=>{if(!$('pickList').hidden)return pickShut();pickFill('');pickOpen()};
 $('sheet').addEventListener('click',e=>{if(!$('picks').contains(e.target))pickShut()});
 $('asset').addEventListener('input',()=>{const q=bare($('asset').value),list=q?pickFill(q):[];if(!list.length||(list.length===1&&bare(list[0])===q))pickShut();else pickOpen()});
+// si la hoja tiene que cambiar de alto, lo hace deslizándose y no de golpe
 function kindUI(){
+  const d=$('sheet'),from=d.open?d.offsetHeight:0;kindFields();
+  $('tradeHint').hidden=trade==='sell'&&!$('later').checked&&!order;
+  if(!from||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const to=d.offsetHeight;
+  if(Math.abs(to-from)>2)d.animate([{height:from+'px'},{height:to+'px'}],{duration:300,easing:'cubic-bezier(.32,.72,0,1)'});
+}
+function kindFields(){
   picksUI();
   const later=$('later').checked,sell=trade==='sell',label=(id,t)=>$(id).parentNode.firstChild.textContent=t;
   $('sheetTitle').textContent=later?(sell?'Programar una venta':'Programar una compra'):order?(sell?'Confirmar venta':'Confirmar compra'):editing_?(sell?'Editar venta':'Editar compra'):sell?'Apuntar una venta':'Apuntar una compra';
