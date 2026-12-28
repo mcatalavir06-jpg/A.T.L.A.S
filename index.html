@@ -1648,7 +1648,10 @@ function renderSettings(){
     restore.onclick=()=>askText('Restaurar copia',{multi:true,ok:'Restaurar',hint:'Pega aquí la copia o el informe. Lo que coincida se sustituye.'},async t=>{
       const docs=readBackup(t);for(const [path,value] of docs)await store.doc(path).set(value);
       $('hello').textContent=TITLES[current]||greeting();msg.textContent='Restaurado: '+docs.length+' datos.'});
-    data.append(restore,copy,area,msg);setUI={top,sel,info,rows,start:START}}
+    const info_=el('p','muted','');info_.id='diag';info_.style.cssText='font-size:.7rem;text-align:center;opacity:.6;margin:14px 0 0';data.append(restore,copy,area,msg,info_);setUI={top,sel,info,rows,start:START}}
+  // medidas de este móvil, para ajustar la barra sin adivinar
+  setTimeout(()=>{const probe=el('i');probe.style.cssText='position:fixed;bottom:0;height:env(safe-area-inset-bottom,0px);width:0';document.body.append(probe);const inset=probe.offsetHeight;probe.remove();
+    const r=document.querySelector('nav.glass').getBoundingClientRect(),n=$('diag');if(n)n.textContent='Versión 7 · pantalla '+screen.height+' · vista '+innerHeight+' · zona '+inset+' · hueco '+Math.round(innerHeight-r.bottom)+(navigator.standalone?' · app':' · navegador')},60);
   const u=setUI,put=(buys||[]).reduce((t,b)=>t+b.eur,0),sel=choice??START;
   const at=Math.max(0,LEVELS.findIndex(l=>l[0]===sel));u.sel.jump(at);
   const fill=Math.min(100,put/START*100),bar=el('div','plan-bar'),f=el('i');f.style.width=Math.max(2,fill)+'%';bar.append(f);
