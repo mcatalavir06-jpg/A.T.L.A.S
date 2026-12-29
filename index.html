@@ -1540,7 +1540,7 @@ $('aPlan').onclick=()=>{openTrade('buy');$('later').checked=true;$('later').onch
 const RUNS='https://api.github.com/repos/mcatalavir06-jpg/A.T.L.A.S/actions/workflows/pages.yml';
 const ghKey=()=>{try{return localStorage.getItem('atlas:llave')||''}catch(e){return ''}};
 let refreshing=false;
-async function refresh(){
+async function refresh(auto){
   if(refreshing)return;refreshing=true;
   const btn=$('aPrice'),label=btn.querySelector('span'),say=t=>label.textContent=TT(t);btn.classList.add('busy');say('Buscando…');
   let end=ghKey()?'Al día':'Listo';
@@ -1557,7 +1557,7 @@ async function refresh(){
       if(run?.conclusion!=='success')end='Más tarde';
     }
     await loadQuotes(true);
-  }catch(e){end='No se pudo';if(e.status===401||e.status===403||e.status===404)askKey(TT('GitHub no acepta esa llave. Revisa el permiso y la fecha de caducidad.'))}
+  }catch(e){end='No se pudo';if(!auto&&(e.status===401||e.status===403||e.status===404))askKey(TT('GitHub no acepta esa llave. Revisa el permiso y la fecha de caducidad.'))}
   say(end);btn.classList.remove('busy');setTimeout(()=>{say('Actualizar');refreshing=false},2500);
 }
 // la llave se guarda solo en este móvil y no entra en las copias de seguridad
@@ -1573,6 +1573,28 @@ function askKey(warn){
   document.body.append(d);d.showModal();
 }
 $('aPrice').onclick=()=>{if(!ghKey()&&!askKey.shown){askKey.shown=true;loadQuotes(true);return askKey()}refresh()};
+// al abrir: si ha cerrado Europa o Wall Street desde la última descarga, la pide sola (sin frenar el arranque)
+function lastClose(now=new Date()){
+  return Math.max(...[['Europe/Madrid',17,35],['America/New_York',16,5]].map(([tz,h,m])=>{
+    const wall=new Date(now.toLocaleString('en-US',{timeZone:tz})),t=new Date(wall);t.setHours(h,m,0,0);
+    while(t>wall||t.getDay()%6===0)t.setDate(t.getDate()-1);
+    return now-(wall-t)}));
+}
+let checking=false;
+async function autoRefresh(){
+  if(checking||refreshing||document.hidden||!ghKey())return;
+  try{
+    if(Date.now()-(+localStorage.getItem('atlas:intento')||0)<18e5)return;
+    checking=true;
+    const r=await fetch(RUNS+'/runs?per_page=30',{headers:{Authorization:'Bearer '+ghKey(),Accept:'application/vnd.github+json'},cache:'no-store'});
+    if(!r.ok)return;
+    const close=lastClose(),done=(await r.json()).workflow_runs.some(x=>x.event!=='push'&&Date.parse(x.created_at)>close&&(x.status!=='completed'||x.conclusion==='success'));
+    if(done)return;
+    localStorage.setItem('atlas:intento',Date.now());refresh(true);
+  }catch(e){}finally{checking=false}
+}
+setTimeout(autoRefresh,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)autoRefresh()});
 // al pulsar: el icono se mueve y cambia de color antes de abrir
 document.querySelectorAll('.actions button').forEach(b=>{const go=b.onclick;let busy=false;
   b.onclick=e=>{b.classList.add('hit');go.call(b,e);setTimeout(()=>b.classList.remove('hit'),900)}});
