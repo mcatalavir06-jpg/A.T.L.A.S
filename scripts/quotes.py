@@ -22,13 +22,10 @@ def chart(symbol, rng, interval):
 
 
 def bars(result):
-    """(fecha local de la bolsa, cierre), solo de sesiones terminadas"""
+    """(fecha local de la bolsa, cierre); la sesión en curso lleva el precio del momento"""
     meta, offset = result['meta'], result['meta'].get('gmtoffset', 0)
     day = lambda t: datetime.datetime.fromtimestamp(t + offset, datetime.timezone.utc).date().isoformat()
     out = {day(t): c for t, c in zip(result.get('timestamp', []), result['indicators']['quote'][0]['close']) if c}
-    regular = meta.get('currentTradingPeriod', {}).get('regular', {})
-    if regular and time.time() < regular.get('end', 0):
-        out.pop(day(regular['start']), None)
     return out
 
 
