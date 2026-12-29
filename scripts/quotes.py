@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Descarga las cotizaciones de TODO el catálogo de index.html (así no revela qué tiene nadie).
 Escribe q/<símbolo>.json con precios en euros. Si un valor falla, se conserva el fichero anterior."""
-import datetime, json, pathlib, re, sys, time, urllib.parse, urllib.request
+import concurrent.futures, datetime, json, pathlib, re, sys, time, urllib.parse, urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / 'q'
@@ -84,12 +84,16 @@ def symbols():
 def main():
     OUT.mkdir(exist_ok=True)
     wanted, failed = symbols(), []
-    for symbol in wanted:
+
+    def save(symbol):
         try:
             (OUT / (symbol + '.json')).write_text(json.dumps(quote(symbol), separators=(',', ':')), encoding='utf-8')
         except Exception as error:
             failed.append('%s (%s)' % (symbol, type(error).__name__))
-        time.sleep(0.3)
+
+    # varios a la vez (pocos, para que el origen no corte)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(save, wanted))
     print('%d símbolos, %d fallos: %s' % (len(wanted), len(failed), ', '.join(failed)))
     sys.exit(1 if not wanted or len(failed) > len(wanted) / 2 else 0)
 
