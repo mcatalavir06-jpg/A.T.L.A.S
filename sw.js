@@ -6,3 +6,8 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
   e.respondWith(fetch(e.request.url,{cache:'no-cache'}).then(r=>{if(r.ok){const copy=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copy))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true})));
 });
+// avisos: solo cuando hay un informe nuevo
+self.addEventListener('push',e=>{let m={};try{m=e.data.json()}catch(x){}
+  e.waitUntil(self.registration.showNotification('A.T.L.A.S.',{body:String(m.body||'Informe listo'),icon:'icon-192.png',tag:'informe'}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();
+  e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{if(l[0]){l[0].postMessage('asesores');return l[0].focus()}return self.clients.openWindow('./#asesores')}))});
