@@ -1587,6 +1587,8 @@ async function autoRefresh(){
     if(Date.now()-(+localStorage.getItem('atlas:intento')||0)<18e5)return;
     checking=true;
     const r=await fetch(RUNS+'/runs?per_page=30',{headers:{Authorization:'Bearer '+ghKey(),Accept:'application/vnd.github+json'},cache:'no-store'});
+    // llave caducada o borrada: se avisa sin esperar a que se pulse el botón
+    if(r.status===401){localStorage.setItem('atlas:intento',Date.now());return askKey(TT('GitHub no acepta esa llave. Revisa el permiso y la fecha de caducidad.'))}
     if(!r.ok)return;
     const close=lastClose(),done=(await r.json()).workflow_runs.some(x=>x.event!=='push'&&Date.parse(x.created_at)>close&&(x.status!=='completed'||x.conclusion==='success'));
     if(done)return;
