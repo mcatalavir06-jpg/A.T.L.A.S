@@ -8,6 +8,6 @@ self.addEventListener('fetch',e=>{
 });
 // avisos: solo cuando hay un informe nuevo
 self.addEventListener('push',e=>{let m={};try{m=e.data.json()}catch(x){}
-  e.waitUntil(self.registration.showNotification('A.T.L.A.S.',{body:String(m.body||'Informe listo'),icon:'icon-192.png',tag:'informe'}))});
+  e.waitUntil(self.registration.showNotification('Asesores',{body:String(m.body||'Informe listo'),icon:'icon-192.png',tag:'informe'}))});
 self.addEventListener('notificationclick',e=>{e.notification.close();
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(l=>{if(l[0]){l[0].postMessage('asesores');return l[0].focus()}return self.clients.openWindow('./#asesores')}))});
