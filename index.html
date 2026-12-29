@@ -1192,8 +1192,8 @@ function view(coll){
 const emit=coll=>queueMicrotask(()=>{for(const fn of watchers[coll]||[])fn(view(coll))});
 const store={
   doc:path=>({
-    set:async value=>{localStorage.setItem(PRE+path,JSON.stringify(value));emit(path.split('/')[0]);loadQuotes()},
-    delete:async()=>{localStorage.removeItem(PRE+path);emit(path.split('/')[0])}}),
+    set:async value=>{localStorage.setItem(PRE+path,JSON.stringify(value));emit(path.split('/')[0]);loadQuotes();if(/^(compras|ventas|ordenes|ajustes\/general)/.test(path))queueCartera()},
+    delete:async()=>{localStorage.removeItem(PRE+path);emit(path.split('/')[0]);if(/^(compras|ventas|ordenes)\//.test(path))queueCartera()}}),
   collection:coll=>({onSnapshot:fn=>{(watchers[coll]??=[]).push(fn);emit(coll)}})
 };
 async function loadQuotes(force){
@@ -1476,16 +1476,28 @@ async function pullReport(){
   const rep=j.informe;
   if(rep&&isReport(rep)&&JSON.stringify(stored('informes/'+rep.date))!==JSON.stringify(rep))await store.doc('informes/'+rep.date).set(rep);
 }
+// la cartera se envía sola cuando cambia (sin redactar nada): así el informe automático no usa datos viejos
+let sending=Promise.resolve(),sendTimer=0;
+function sendCartera(force){
+  return sending=sending.catch(()=>{}).then(async()=>{
+    if(!dataKey()||!buys)return;
+    const trim=o=>({asset:o.asset,date:o.date,eur:o.eur,units:o.units,fee:o.fee});
+    const list_={nivel:START,compras:buys.map(trim),ventas:sales.map(trim),ordenes:orders.map(trim)},mark=JSON.stringify(list_),last=localStorage.getItem('atlas:enviado');
+    // un móvil recién estrenado y sin datos no debe borrar lo ya enviado
+    if(!force&&(mark===last||(!last&&!buys.length&&!sales.length&&!orders.length)))return;
+    const old=await data('/contents/cartera.json',{may404:true}),sha=old.ok?(await old.json()).sha:undefined;
+    await data('/contents/cartera.json',{method:'PUT',body:JSON.stringify({message:'Cartera',content:btoa(unescape(encodeURIComponent(JSON.stringify({fecha:today(),...list_})))),sha})});
+    localStorage.setItem('atlas:enviado',mark);
+  });
+}
+const queueCartera=()=>{clearTimeout(sendTimer);sendTimer=setTimeout(()=>sendCartera().catch(()=>{}),4000)};
 async function makeReport(){
   if(making)return;
   if(!dataKey())return askDataKey();
   const say=t=>{making=t;renderAsk()};makeNote='';
   try{
     say('Enviando tu cartera…');
-    const trim=o=>({asset:o.asset,date:o.date,eur:o.eur,units:o.units,fee:o.fee});
-    const body=JSON.stringify({fecha:today(),nivel:START,compras:(buys||[]).map(trim),ventas:sales.map(trim),ordenes:orders.map(trim)});
-    const old=await data('/contents/cartera.json',{may404:true}),sha=old.ok?(await old.json()).sha:undefined;
-    await data('/contents/cartera.json',{method:'PUT',body:JSON.stringify({message:'Cartera',content:btoa(unescape(encodeURIComponent(body))),sha})});
+    await sendCartera(true);
     const last=async()=>(await(await data('/actions/workflows/informe.yml/runs?event=workflow_dispatch&per_page=1')).json()).workflow_runs[0];
     const before=(await last())?.id||0;
     await data('/actions/workflows/informe.yml/dispatches',{method:'POST',body:JSON.stringify({ref:'main'})});
@@ -1506,7 +1518,7 @@ function askDataKey(warn){
   const d=el('dialog',''),field=el('input'),link=el('a','opp-src',TT('Crear la llave en GitHub')),save=el('button','',TT('Guardar')),no=el('button','ghost',TT('Cancelar'));d.id='key_';
   field.type='password';field.placeholder='github_pat_…';field.autocomplete='off';field.setAttribute('aria-label',TT('Llave de GitHub'));
   link.href='https://github.com/settings/personal-access-tokens/new';link.target='_blank';link.rel='noopener noreferrer';save.type=no.type='button';
-  save.onclick=()=>{const v=field.value.trim();if(!/^(github_pat_|ghp_)\w{20,}$/.test(v))return field.focus();try{localStorage.setItem('atlas:llave2',v)}catch(e){}d.close();renderSettings();renderAsk()};
+  save.onclick=()=>{const v=field.value.trim();if(!/^(github_pat_|ghp_)\w{20,}$/.test(v))return field.focus();try{localStorage.setItem('atlas:llave2',v)}catch(e){}queueCartera();d.close();renderSettings();renderAsk()};
   no.onclick=()=>d.close();d.onclose=()=>d.remove();
   d.append(el('h2','',TT('Informes a medida')),el('p','muted',warn||TT('Pega una segunda llave, limitada solo al repositorio atlas-datos, con «Actions» y «Contents» en lectura y escritura. Se queda solo en este móvil.')),field,link,save,no);
   if(dataKey()){const off=el('button','ghost',TT('Quitar la llave'));off.type='button';off.onclick=()=>{try{localStorage.removeItem('atlas:llave2')}catch(e){}d.close();renderSettings();renderAsk()};d.append(off)}
@@ -1522,7 +1534,7 @@ function renderAsk(){
 }
 // al abrir, recoge lo que se haya hecho solo
 const checkReport=()=>{if(!document.hidden&&dataKey()&&!making)pullReport().catch(()=>{})};
-setTimeout(checkReport,2000);document.addEventListener('visibilitychange',checkReport);
+setTimeout(checkReport,2000);setTimeout(queueCartera,2000);document.addEventListener('visibilitychange',()=>{checkReport();queueCartera()});
 new MutationObserver(()=>{if(!$('viewF').hidden)return;advOpen=false;const m=document.querySelector('#report .adv-main');if(m){m.classList.add('shut');m.querySelector('.adv-body').hidden=true}
   document.querySelectorAll('#report details[open]').forEach(d=>d.open=false)}).observe($('viewF'),{attributes:true,attributeFilter:['hidden']});
 
