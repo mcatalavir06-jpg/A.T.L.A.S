@@ -29,13 +29,31 @@ def bars(result):
     return out
 
 
+def history(symbol):
+    """cierres por fecha: diarios el último año, semanales hasta 5 y mensuales desde el origen"""
+    result = chart(symbol, '1y', '1d')
+    out = bars(result)
+    for span, step in (('5y', '1wk'), ('max', '1mo')):
+        first = min(out, default='9999')
+        for day, close in bars(chart(symbol, span, step)).items():
+            # la barra viene fechada al empezar: se mueve a su último día (viernes o fin de mes)
+            date = datetime.date.fromisoformat(day)
+            if step == '1wk':
+                date += datetime.timedelta(days=4 - date.weekday())
+            else:
+                date = (date.replace(day=28) + datetime.timedelta(days=4)).replace(day=1) - datetime.timedelta(days=1)
+            if date.isoformat() < first:
+                out[date.isoformat()] = close
+    return result, out
+
+
 rates = {}
 
 
 def rate(currency):
     """unidades de la divisa por 1 euro, por fecha"""
     if currency not in rates:
-        rates[currency] = sorted(bars(chart('EUR%s=X' % currency, '1y', '1d')).items())
+        rates[currency] = sorted(history('EUR%s=X' % currency)[1].items())
     return rates[currency]
 
 
@@ -49,14 +67,15 @@ def rate_on(currency, date):
 
 
 def quote(symbol):
-    result = chart(symbol, '1y', '1d')
+    result, full = history(symbol)
     currency, scale = result['meta']['currency'], 1.0
     if currency in ('GBp', 'GBX'):
         currency, scale = 'GBP', 0.01
-    closes = {d: v * scale for d, v in bars(result).items()}
+    closes = {d: v * scale for d, v in full.items()}
     if not closes:
         raise ValueError('sin datos')
-    euros = {d: round(v if currency == 'EUR' else v / rate_on(currency, d), 4) for d, v in sorted(closes.items())}
+    euros = {d: round(v if currency == 'EUR' else v / rate_on(currency, d), 4) for d, v in sorted(closes.items())
+             if currency == 'EUR' or d >= rate(currency)[0][0]}  # sin cambio de divisa no hay euros
     date = max(euros)
     out = {'date': date, 'price': euros[date], 'hist': euros}
     if currency == 'USD':

@@ -2734,7 +2734,7 @@ function priceChart(box,own,k){
       const W=320,H=170,T=8,B=8,t=d=>Date.parse(d),vs=pts.map(p=>p[1]),lo=Math.min(...vs),hi=Math.max(...vs),span=hi-lo||hi*.1,mag=Math.pow(10,Math.floor(Math.log10(span/2))),step=[1,2,5,10].map(m=>m*mag).find(v=>v>=span/3);
       // escala con números redondos; desde cero cuando el recorrido es enorme
       // con recorridos enormes, escala por multiplicaciones: así se ven también los primeros años
-      const log=hi/lo>20,f=v=>log?Math.log10(v):v,floor=log?Math.floor(Math.log10(lo)):Math.floor(lo/step)*step,ceil=log?Math.ceil(Math.log10(hi)):Math.ceil(hi/step)*step||step,ticks=[];
+      const log=hi/lo>50,f=v=>log?Math.log10(v):v,floor=log?Math.floor(Math.log10(lo)):Math.floor(lo/step)*step,ceil=log?Math.ceil(Math.log10(hi)):Math.ceil(hi/step)*step||step,ticks=[];
       if(log)for(let e=floor;e<=ceil;e++)ticks.push(Math.pow(10,e));else for(let v=floor;v<=ceil+step/2;v+=step)ticks.push(v);
       const x=d=>(t(d)-t(pts[0][0]))/(t(pts.at(-1)[0])-t(pts[0][0])||1)*(W-52)+4,y=v=>H-B-(f(v)-floor)/(ceil-floor||1)*(H-T-B);
       const years=(t(pts.at(-1)[0])-t(pts[0][0]))/864e5/365,when=d=>new Date(d+'T12:00').toLocaleDateString(LOC,years>2?{year:'numeric'}:years>.3?{month:'short',year:'2-digit'}:{day:'numeric',month:'short'});
